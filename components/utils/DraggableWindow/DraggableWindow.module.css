@@ -1,0 +1,137 @@
+.container {
+	z-index: 100;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	border: 1px solid #3a3a3a;
+	border-radius: 8px;
+	background-color: #1c1c1c;
+}
+
+.animatedWindow {
+	transition: all 0.2s ease-in-out;
+}
+
+.main {
+	/* Content below the title bar sizes itself against this. */
+	--titlebar-height: 2rem;
+
+	width: 100%;
+	height: 100%;
+}
+
+.tabbedMain {
+	--titlebar-height: 40px;
+}
+
+/* Scoped to the title bar: windows can contain their own <nav>s. */
+.titleBar {
+	border-radius: 8px 8px 0 0;
+	background-color: #202020;
+}
+
+.top {
+	display: flex;
+	justify-content: space-between;
+	height: var(--titlebar-height);
+	padding-left: 8px;
+	color: #fff;
+}
+
+.topContainer {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+
+/* Tab strip: darker than the window so the selected tab merges into the
+   toolbar below it, like Windows 11. */
+.tabStrip {
+	border-radius: 8px 8px 0 0;
+	background-color: #141414;
+}
+
+.tabs {
+	display: flex;
+	gap: 4px;
+	align-items: flex-end;
+	min-width: 0;
+}
+
+.tab {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	width: 240px;
+	min-width: 0;
+	height: 32px;
+	padding: 0 4px 0 12px;
+	border-radius: 8px 8px 0 0;
+	background-color: #202020;
+}
+
+.tab p {
+	flex: 1;
+	overflow: hidden;
+	font-weight: 600;
+	font-size: 0.75rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tabButton {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	margin-bottom: 2px;
+	border: none;
+	border-radius: 4px;
+	background: none;
+	color: #fff;
+	cursor: pointer;
+}
+
+.tab .tabButton {
+	margin-bottom: 0;
+}
+
+.tabButton:hover {
+	background-color: #2d2d2d;
+}
+
+.tab .tabButton:hover {
+	background-color: #383838;
+}
+
+.controls {
+	display: flex;
+	align-items: stretch;
+}
+
+.controls button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 46px;
+	border: none;
+	background: none;
+	color: #fff;
+	cursor: pointer;
+}
+
+.controls button:hover {
+	background-color: #2d2d2d;
+}
+
+.controls .close {
+	border-radius: 0 8px 0 0;
+}
+
+.controls .close:hover {
+	background-color: #c42b1c;
+}

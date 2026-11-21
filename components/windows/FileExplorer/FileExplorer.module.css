@@ -1,0 +1,205 @@
+/* Windows 11 File Explorer: tab strip (from DraggableWindow), address row,
+   command bar, navigation pane + content, status bar. */
+.explorer {
+	display: flex;
+	flex-direction: column;
+	height: calc(100% - var(--titlebar-height));
+	color: #fff;
+}
+
+/* Same colour as the selected tab so the two read as one surface. */
+.addressRow {
+	display: flex;
+	flex-shrink: 0;
+	gap: 8px;
+	align-items: center;
+	height: 48px;
+	padding: 0 8px;
+	border-bottom: 1px solid #2b2b2b;
+	background-color: #202020;
+}
+
+.navButtons {
+	display: flex;
+	gap: 2px;
+}
+
+.navButtons button,
+.iconCommand {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 32px;
+	border: none;
+	border-radius: 4px;
+	background: none;
+	color: #fff;
+	font-size: 1rem;
+	cursor: pointer;
+}
+
+.navButtons button:hover:not(:disabled),
+.iconCommand:hover:not(:disabled) {
+	background-color: #2d2d2d;
+}
+
+.navButtons button:disabled,
+.iconCommand:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.search {
+	display: flex;
+	flex-shrink: 0;
+	gap: 8px;
+	align-items: center;
+	width: 30%;
+	max-width: 22rem;
+	height: 32px;
+	padding: 0 10px 0 12px;
+	border-radius: 4px;
+	background-color: #2d2d2d;
+	color: #cfcfcf;
+	cursor: text;
+}
+
+.search input {
+	flex: 1;
+	min-width: 0;
+	background: none;
+	color: #fff;
+	font: inherit;
+	font-size: 0.8rem;
+	user-select: text;
+}
+
+.search input::placeholder {
+	color: #cfcfcf;
+}
+
+.commandBar {
+	display: flex;
+	flex-shrink: 0;
+	gap: 2px;
+	align-items: center;
+	height: 48px;
+	padding: 0 8px;
+	border-bottom: 1px solid #2b2b2b;
+}
+
+.divider {
+	flex-shrink: 0;
+	width: 1px;
+	height: 24px;
+	margin: 0 6px;
+	background-color: #3a3a3a;
+}
+
+.textCommand {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	height: 32px;
+	padding: 0 10px;
+	border: none;
+	border-radius: 4px;
+	background: none;
+	color: #fff;
+	font: inherit;
+	font-size: 0.75rem;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.textCommand svg {
+	flex-shrink: 0;
+	font-size: 1rem;
+}
+
+.textCommand:hover:not(:disabled) {
+	background-color: #2d2d2d;
+}
+
+.textCommand:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.details {
+	margin-left: auto;
+}
+
+.body {
+	display: flex;
+	flex: 1;
+	min-height: 0;
+}
+
+.content {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.columns {
+	display: flex;
+	flex-shrink: 0;
+	padding: 0 10px;
+}
+
+.columns > * {
+	padding: 6px 5px 6px 10px;
+	border-right: 1px solid #2b2b2b;
+}
+
+.columns > *:hover {
+	background-color: #2d2d2d;
+}
+
+.columns p {
+	font-size: 0.75rem;
+}
+
+.child {
+	flex: 1;
+	overflow: hidden auto;
+	margin: 0 10px;
+}
+
+.emptyFolder {
+	margin-top: 10px;
+	text-align: center;
+}
+
+.statusBar {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: space-between;
+	height: 30px;
+	padding: 0 8px 0 16px;
+	border-radius: 0 0 8px 8px;
+}
+
+.viewToggles {
+	display: flex;
+	gap: 2px;
+}
+
+.viewToggles span {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 22px;
+	border-radius: 4px;
+	color: #cfcfcf;
+}
+
+.viewToggles .activeView {
+	background-color: #2d2d2d;
+	color: #fff;
+}
