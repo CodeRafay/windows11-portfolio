@@ -27,8 +27,9 @@ const PINNED: PinnedApp[] = [
 	{ name: 'Steam', icon: '/icons/steam/steam.png' },
 	{ name: 'Discord', icon: '/icons/discord/discord.png' },
 	{
-		name: 'Visual Studio Code',
-		icon: '/icons/visualstudiocode/visualstudiocode.png',
+		name: WINDOWS.vscode.name,
+		icon: WINDOWS.vscode.icon,
+		windowId: 'vscode',
 	},
 	{
 		name: WINDOWS.terminal.name,

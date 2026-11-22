@@ -41,6 +41,8 @@ type Props = {
 	explorer: React.ReactNode;
 	notepad: React.ReactNode;
 	terminal: React.ReactNode;
+	vscode: React.ReactNode;
+	calendar: React.ReactNode;
 };
 
 /**
@@ -49,7 +51,14 @@ type Props = {
  * window stays alive while the URL follows the focused one. Whether a window
  * is shown is decided by the window store, not by which route is active.
  */
-function Layout({ children, explorer, notepad, terminal }: Props) {
+function Layout({
+	children,
+	explorer,
+	notepad,
+	terminal,
+	vscode,
+	calendar,
+}: Props) {
 	const isBreakpoint = useMediaQuery(880);
 	useRouteSync();
 
@@ -64,6 +73,8 @@ function Layout({ children, explorer, notepad, terminal }: Props) {
 				{explorer}
 				{notepad}
 				{terminal}
+				{vscode}
+				{calendar}
 				<MediaPlayer />
 				<Icons />
 			</div>

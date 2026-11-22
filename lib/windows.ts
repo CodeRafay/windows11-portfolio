@@ -1,4 +1,10 @@
-export type WindowId = 'fileExplorer' | 'notepad' | 'terminal' | 'mediaPlayer';
+export type WindowId =
+	| 'fileExplorer'
+	| 'notepad'
+	| 'terminal'
+	| 'vscode'
+	| 'calendar'
+	| 'mediaPlayer';
 
 export type WindowConfig = {
 	id: WindowId;
@@ -37,6 +43,22 @@ export const WINDOWS: Record<WindowId, WindowConfig> = {
 		defaultPath: '/terminal',
 		routePrefix: '/terminal',
 		pinned: true,
+	},
+	vscode: {
+		id: 'vscode',
+		name: 'Visual Studio Code',
+		icon: '/icons/visualstudiocode/visualstudiocode.png',
+		defaultPath: '/vscode',
+		routePrefix: '/vscode',
+		pinned: true,
+	},
+	calendar: {
+		id: 'calendar',
+		name: 'Calendar',
+		icon: '/icons/calendar/calendar.png',
+		defaultPath: '/calendar',
+		routePrefix: '/calendar',
+		pinned: false,
 	},
 	mediaPlayer: {
 		id: 'mediaPlayer',

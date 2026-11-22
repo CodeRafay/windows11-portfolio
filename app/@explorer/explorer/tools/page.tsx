@@ -1,4 +1,15 @@
 import Image from 'next/image';
+import type { ReactNode } from 'react';
+import {
+	SiDocker,
+	SiGit,
+	SiHuggingface,
+	SiJupyter,
+	SiMongodb,
+	SiStreamlit,
+	SiSupabase,
+	SiVercel,
+} from 'react-icons/si';
 import FileExplorer from '../../../../components/windows/FileExplorer/FileExplorer';
 import styles from '../../../../styles/utils/List.module.css';
 import { pageMetadata } from '../../../../lib/metadata';
@@ -6,25 +17,27 @@ import { pageMetadata } from '../../../../lib/metadata';
 export const metadata = pageMetadata({
 	title: 'Tools',
 	description:
-		'The desktop tools I use daily for development, APIs, databases and automation.',
+		'The tools I use daily for development, notebooks, databases and deployment.',
 	path: '/explorer/tools',
 });
 
-const TOOLS = [
-	{
-		name: 'Visual Studio Code',
-		icon: 'visualstudiocode',
-		modified: '24/11/2026 09:00',
-	},
-	{ name: 'Claude', icon: 'claude', modified: '24/11/2026 09:00' },
-	{
-		name: 'GitHub Desktop',
-		icon: 'githubdesktop',
-		modified: '24/11/2026 09:00',
-	},
-	{ name: 'Postman', icon: 'postman', modified: '24/11/2026 09:00' },
-	{ name: 'DataGrip', icon: 'datagrip', modified: '24/11/2026 09:00' },
-	{ name: 'FileZilla', icon: 'filezilla', modified: '24/11/2026 09:00' },
+const png = (icon: string) => (
+	<Image src={`/icons/${icon}/${icon}.png`} alt="" width={16} height={16} />
+);
+
+// Picked from the stacks and hosts used across my projects (lib/projects.ts).
+const TOOLS: { name: string; icon: ReactNode }[] = [
+	{ name: 'Visual Studio Code', icon: png('visualstudiocode') },
+	{ name: 'Claude', icon: png('claude') },
+	{ name: 'Git', icon: <SiGit color="#f05032" /> },
+	{ name: 'Docker', icon: <SiDocker color="#2496ed" /> },
+	{ name: 'Jupyter', icon: <SiJupyter color="#f37626" /> },
+	{ name: 'Postman', icon: png('postman') },
+	{ name: 'MongoDB Compass', icon: <SiMongodb color="#47a248" /> },
+	{ name: 'Supabase', icon: <SiSupabase color="#3ecf8e" /> },
+	{ name: 'Hugging Face', icon: <SiHuggingface color="#ffd21e" /> },
+	{ name: 'Streamlit', icon: <SiStreamlit color="#ff4b4b" /> },
+	{ name: 'Vercel', icon: <SiVercel color="#fff" /> },
 ];
 
 function Tools() {
@@ -35,16 +48,11 @@ function Tools() {
 					{TOOLS.map((tool) => (
 						<div key={tool.name} className={styles.listItem}>
 							<div className={styles.listItemName}>
-								<Image
-									src={`/icons/${tool.icon}/${tool.icon}.png`}
-									alt="icon"
-									width={16}
-									height={16}
-								></Image>
+								{tool.icon}
 								<p>{tool.name}</p>
 							</div>
 							<p className={styles.listItemDateModified}>
-								{tool.modified}
+								24/11/2026 09:00
 							</p>
 							<p className={styles.listItemType}>Shortcut</p>
 							<p className={styles.listItemSize}>1 KB</p>

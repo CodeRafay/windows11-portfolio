@@ -41,11 +41,15 @@ export default function RootLayout({
 	explorer,
 	notepad,
 	terminal,
+	vscode,
+	calendar,
 }: {
 	children: React.ReactNode;
 	explorer: React.ReactNode;
 	notepad: React.ReactNode;
 	terminal: React.ReactNode;
+	vscode: React.ReactNode;
+	calendar: React.ReactNode;
 }) {
 	return (
 		<html lang="en" className={openSans.variable}>
@@ -54,6 +58,8 @@ export default function RootLayout({
 					explorer={explorer}
 					notepad={notepad}
 					terminal={terminal}
+					vscode={vscode}
+					calendar={calendar}
 				>
 					{children}
 				</Layout>
