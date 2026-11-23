@@ -8,7 +8,7 @@ import { AiOutlinePoweroff } from 'react-icons/ai';
 import { IoIosArrowForward } from 'react-icons/io';
 import { VscSearch } from 'react-icons/vsc';
 import { reopenIfCurrentRoute } from '../../../hooks/useWindowManager';
-import { OWNER } from '../../../lib/metadata';
+import { setVisitor, useVisitor } from '../../../store/visitor';
 import styles from './WindowsMenu.module.css';
 
 type Props = {
@@ -37,6 +37,8 @@ const slideVerticalAnimation = {
 
 function WindowsMenu({ winMenu, handleWinMenu }: Props) {
 	const node = useRef<HTMLDivElement>(null);
+	const visitor = useVisitor();
+	const user = visitor && visitor !== 'guest' ? visitor : null;
 
 	useEffect(() => {
 		const handleClickOutside = (event: MouseEvent) => {
@@ -204,16 +206,26 @@ function WindowsMenu({ winMenu, handleWinMenu }: Props) {
 				<div className={styles.winMenuFooter}>
 					<div>
 						<Image
-							src="/images/windowsUser.webp"
+							src={user?.avatar ?? '/images/windowsUser.webp'}
 							alt=""
 							width={30}
 							height={30}
+							unoptimized={!!user}
 						></Image>
-						<p>{OWNER}</p>
+						<p>{user?.name ?? 'Guest'}</p>
 					</div>
-					<div>
+					<button
+						type="button"
+						className={styles.power}
+						title="Sign out"
+						aria-label="Sign out"
+						onClick={() => {
+							handleWinMenu();
+							setVisitor(null);
+						}}
+					>
 						<AiOutlinePoweroff />
-					</div>
+					</button>
 				</div>
 				<div className={styles.winMenuBg} />
 			</div>

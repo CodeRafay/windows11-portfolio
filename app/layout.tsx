@@ -31,7 +31,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-	themeColor: '#55FFFF',
+	// Matches the favicon tile (app/icon.png).
+	themeColor: '#005fb8',
 };
 
 // Each app is a parallel-route slot so its window stays mounted while another

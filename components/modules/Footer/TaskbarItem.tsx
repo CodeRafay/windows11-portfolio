@@ -8,7 +8,7 @@ import styles from './Footer.module.css';
 type Props = {
 	name: string;
 	icon: string;
-	/** Set for apps backed by a real window; omitted for decorative apps. */
+	/** Set for apps backed by a real window; omitted for link shortcuts. */
 	windowId?: WindowId;
 	onClick: () => void;
 };

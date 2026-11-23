@@ -1,0 +1,157 @@
+/* Above every window (max 900), dragging windows (997) and the taskbar (998). */
+.screen {
+	position: fixed;
+	z-index: 1000;
+	overflow: hidden;
+	background-color: #000;
+	background-image: url('/images/wallpaper.webp');
+	background-position: center;
+	background-size: cover;
+	color: #fff;
+	inset: 0;
+}
+
+.face {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	height: 100%;
+	padding-top: 12vh;
+	border: none;
+	background: none;
+	color: inherit;
+	outline: none;
+	font: inherit;
+	text-shadow: 0 2px 12px rgb(0 0 0 / 45%);
+	cursor: default;
+}
+
+.time {
+	font-weight: 600;
+	font-size: clamp(5rem, 11vw, 8.5rem);
+	line-height: 1;
+}
+
+.date {
+	margin-top: 10px;
+	font-weight: 500;
+	font-size: 1.4rem;
+}
+
+.hint {
+	margin-top: auto;
+	margin-bottom: 9vh;
+	color: rgb(255 255 255 / 75%);
+	font-size: 0.85rem;
+}
+
+.signIn {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	background-color: rgb(0 0 0 / 35%);
+	backdrop-filter: blur(40px);
+}
+
+.avatar {
+	object-fit: cover;
+	border-radius: 50%;
+	background-color: rgb(255 255 255 / 10%);
+}
+
+.name {
+	margin-top: 22px;
+	font-weight: 600;
+	font-size: 1.8rem;
+}
+
+.status {
+	margin-top: 18px;
+	color: rgb(255 255 255 / 80%);
+}
+
+.form {
+	display: flex;
+	align-items: center;
+	width: 320px;
+	margin-top: 24px;
+	padding-left: 12px;
+	border: 1px solid rgb(255 255 255 / 25%);
+	border-bottom: 2px solid #60cdff;
+	border-radius: 6px;
+	background-color: rgb(0 0 0 / 35%);
+}
+
+.prefix {
+	color: rgb(255 255 255 / 55%);
+	font-size: 0.9rem;
+}
+
+.form input {
+	flex: 1;
+	min-width: 0;
+	padding: 9px 4px 9px 1px;
+	border: none;
+	background: none;
+	color: #fff;
+	outline: none;
+	font: inherit;
+	font-size: 0.9rem;
+}
+
+.form button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 30px;
+	margin-right: 3px;
+	border: none;
+	border-radius: 4px;
+	background-color: rgb(255 255 255 / 12%);
+	color: #fff;
+	font-size: 1.1rem;
+	cursor: pointer;
+}
+
+.form button:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.error {
+	max-width: 340px;
+	min-height: 1.3em;
+	margin-top: 10px;
+	color: #ff99a4;
+	font-size: 0.8rem;
+	text-align: center;
+}
+
+.help {
+	max-width: 320px;
+	margin-top: 4px;
+	color: rgb(255 255 255 / 70%);
+	font-size: 0.78rem;
+	line-height: 1.5;
+	text-align: center;
+}
+
+.guest {
+	margin-top: 22px;
+	padding: 8px 20px;
+	border: 1px solid rgb(255 255 255 / 25%);
+	border-radius: 6px;
+	background-color: rgb(255 255 255 / 10%);
+	color: #fff;
+	font: inherit;
+	font-size: 0.85rem;
+	cursor: pointer;
+}
+
+.guest:hover {
+	background-color: rgb(255 255 255 / 18%);
+}

@@ -1,11 +1,6 @@
 'use client';
 
-import {
-	useEffect,
-	useState,
-	useSyncExternalStore,
-	type FormEvent,
-} from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { IconType } from 'react-icons';
 import { VscLocation } from 'react-icons/vsc';
 import {
@@ -21,6 +16,7 @@ import {
 	WiSprinkle,
 	WiThunderstorm,
 } from 'react-icons/wi';
+import { useMinute } from '../../../hooks/useMinute';
 import styles from './Widget.module.css';
 
 type Place = { name: string; country: string; lat: number; lon: number };
@@ -70,16 +66,8 @@ const loadPlace = (): Place => {
 	return DEFAULT_PLACE;
 };
 
-// Ticks once a second but only re-renders when the minute changes.
-const subscribe = (onChange: () => void) => {
-	const id = setInterval(onChange, 1000);
-	return () => clearInterval(id);
-};
-const getMinute = () => Math.floor(Date.now() / 60000);
-const getServerMinute = () => null;
-
 function Widget() {
-	const minute = useSyncExternalStore(subscribe, getMinute, getServerMinute);
+	const now = useMinute();
 	// Safe on the server (loadPlace falls back) and during hydration, since
 	// nothing renders until the clock has a client value.
 	const [place, setPlace] = useState<Place>(loadPlace);
@@ -172,8 +160,7 @@ function Widget() {
 	};
 
 	// Server render and hydration: no clock yet, so render nothing.
-	if (minute === null) return null;
-	const now = new Date(minute * 60000);
+	if (!now) return null;
 	const current = weather?.key === placeKey(place) ? weather : null;
 	const [, label, DayIcon, NightIcon] = condition(current?.code ?? 0);
 	const Icon = current?.day === false ? NightIcon : DayIcon;
@@ -260,8 +247,6 @@ function Widget() {
 					{place.country && `, ${place.country}`}
 				</button>
 			)}
-
-		
 		</aside>
 	);
 }

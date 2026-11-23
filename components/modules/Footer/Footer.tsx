@@ -1,31 +1,48 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AiOutlineWifi } from 'react-icons/ai';
 import { FiVolume2 } from 'react-icons/fi';
-import { useWindowActions } from '../../../hooks/useWindowManager';
+import {
+	useOpenRoute,
+	useWindowActions,
+} from '../../../hooks/useWindowManager';
+import { DISCORD_ID, GITHUB_USER } from '../../../lib/metadata';
 import { WINDOWS, type WindowId } from '../../../lib/windows';
 import { useWindowStore } from '../../../store/windows';
-import ErrorDialog from '../../windows/ErrorDialog/ErrorDialog';
 import { mediaIcon } from '../../windows/MediaPlayer/MediaPlayer';
 import styles from './Footer.module.css';
 import TaskbarItem from './TaskbarItem';
 import WindowsMenu from './WindowsMenu';
 
-type PinnedApp = { name: string; icon: string; windowId?: WindowId };
+// Apps with a window open it; the rest open a route or an external link.
+type PinnedApp = { name: string; icon: string } & (
+	{ windowId: WindowId } | { href: string }
+);
 
-// Apps without a windowId are decorative and open the "not found" error.
 const PINNED: PinnedApp[] = [
 	{
 		name: WINDOWS.fileExplorer.name,
 		icon: WINDOWS.fileExplorer.icon,
 		windowId: 'fileExplorer',
 	},
-	{ name: 'Chrome', icon: '/icons/chrome/chrome.png' },
-	{ name: 'Spotify', icon: '/icons/spotify/spotify.png' },
-	{ name: 'Steam', icon: '/icons/steam/steam.png' },
-	{ name: 'Discord', icon: '/icons/discord/discord.png' },
+	{
+		name: 'Chrome - my GitHub',
+		icon: '/icons/chrome/chrome.png',
+		href: `https://github.com/${GITHUB_USER}`,
+	},
+	{
+		name: 'Spotify - podcasts I listen to',
+		icon: '/icons/spotify/spotify.png',
+		href: '/explorer/podcasts',
+	},
+	{ name: WINDOWS.mail.name, icon: WINDOWS.mail.icon, windowId: 'mail' },
+	{
+		name: 'Discord - message me',
+		icon: '/icons/discord/discord.png',
+		href: `https://discord.com/users/${DISCORD_ID}`,
+	},
 	{
 		name: WINDOWS.vscode.name,
 		icon: WINDOWS.vscode.icon,
@@ -40,10 +57,8 @@ const PINNED: PinnedApp[] = [
 
 function Footer() {
 	const [winMenu, setWinMenu] = useState(false);
-	// Open "Application Error" dialogs, one per click on a decorative app.
-	const [errors, setErrors] = useState<{ id: number; app: string }[]>([]);
-	const nextErrorId = useRef(0);
 	const { taskbarClick } = useWindowActions();
+	const openRoute = useOpenRoute();
 
 	// Running apps that aren't pinned get a button after the pinned ones,
 	// in the order they were opened.
@@ -51,9 +66,10 @@ function Footer() {
 	const mediaKind = useWindowStore((s) => s.media?.kind);
 	const unpinned = taskbarOrder.filter((id) => !WINDOWS[id].pinned);
 
-	const handleError = (app: string) => {
-		const id = nextErrorId.current++;
-		setErrors((prev) => [...prev, { id, app }]);
+	const launchPinned = (app: PinnedApp) => {
+		if ('windowId' in app) taskbarClick(app.windowId);
+		else if (app.href.startsWith('/')) openRoute(app.href);
+		else window.open(app.href, '_blank', 'noopener,noreferrer');
 	};
 
 	const handleWinMenu = () => {
@@ -80,16 +96,6 @@ function Footer() {
 
 	return (
 		<>
-			{errors.map((err, i) => (
-				<ErrorDialog
-					key={err.id}
-					app={err.app}
-					offset={i}
-					onClose={() =>
-						setErrors((prev) => prev.filter((e) => e.id !== err.id))
-					}
-				/>
-			))}
 			<div className={styles.container}>
 				<section className={styles.iconContainer}>
 					<div
@@ -109,12 +115,10 @@ function Footer() {
 							key={app.name}
 							name={app.name}
 							icon={app.icon}
-							windowId={app.windowId}
-							onClick={() =>
-								app.windowId
-									? taskbarClick(app.windowId)
-									: handleError(app.name)
+							windowId={
+								'windowId' in app ? app.windowId : undefined
 							}
+							onClick={() => launchPinned(app)}
 						/>
 					))}
 					{unpinned.map((id) => (

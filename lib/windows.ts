@@ -67,7 +67,7 @@ export const WINDOWS: Record<WindowId, WindowConfig> = {
 		icon: '/svg/email.svg',
 		defaultPath: '/mail',
 		routePrefix: '/mail',
-		pinned: false,
+		pinned: true,
 	},
 	mediaPlayer: {
 		id: 'mediaPlayer',

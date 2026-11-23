@@ -5,6 +5,7 @@ import { useRouteSync } from '../../../hooks/useWindowManager';
 import Bluescreen from '../../modules/Bluescreen/Bluescreen';
 import Footer from '../../modules/Footer/Footer';
 import Icons from '../../modules/Icons/Icons';
+import LockScreen from '../../modules/LockScreen/LockScreen';
 import Widget from '../../modules/Widget/Widget';
 import MediaPlayer from '../../windows/MediaPlayer/MediaPlayer';
 import styles from './Layout.module.css';
@@ -84,6 +85,7 @@ function Layout({
 				<Widget />
 			</div>
 			<Footer />
+			<LockScreen />
 		</>
 	);
 }
