@@ -1,0 +1,145 @@
+/* Sits on the wallpaper, under every window (windows start at z-index 101). */
+.widget {
+	position: fixed;
+	right: 24px;
+	bottom: calc(50px + 24px);
+	z-index: 1;
+	width: 240px;
+	padding: 18px 20px 12px;
+	border: 1px solid rgb(255 255 255 / 12%);
+	border-radius: 14px;
+	background-color: rgb(32 32 32 / 45%);
+	color: #fff;
+	box-shadow: 0 8px 32px rgb(0 0 0 / 35%);
+	backdrop-filter: blur(24px) saturate(140%);
+}
+
+.time {
+	font-weight: 300;
+	font-size: 2.6rem;
+	line-height: 1.1;
+}
+
+.date {
+	margin-top: 2px;
+	color: rgb(255 255 255 / 75%);
+	font-size: 0.82rem;
+}
+
+.weather {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	min-height: 52px;
+	margin-top: 14px;
+	padding-top: 12px;
+	border-top: 1px solid rgb(255 255 255 / 12%);
+}
+
+.icon {
+	flex-shrink: 0;
+	font-size: 2.6rem;
+}
+
+.temp {
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+	font-size: 1.4rem;
+}
+
+.temp span {
+	color: rgb(255 255 255 / 80%);
+	font-size: 0.8rem;
+}
+
+.range {
+	color: rgb(255 255 255 / 65%);
+	font-size: 0.75rem;
+}
+
+.place {
+	display: flex;
+	gap: 4px;
+	align-items: center;
+	margin-top: 10px;
+	padding: 3px 6px 3px 2px;
+	border: none;
+	border-radius: 6px;
+	background: none;
+	color: rgb(255 255 255 / 85%);
+	font: inherit;
+	font-size: 0.78rem;
+	cursor: pointer;
+}
+
+.place:hover {
+	background-color: rgb(255 255 255 / 10%);
+}
+
+.search {
+	margin-top: 10px;
+}
+
+.search input {
+	width: 100%;
+	padding: 6px 10px;
+	border: 1px solid rgb(255 255 255 / 20%);
+	border-radius: 6px;
+	background-color: rgb(0 0 0 / 30%);
+	color: #fff;
+	outline: none;
+	font: inherit;
+	font-size: 0.78rem;
+}
+
+.search input:focus {
+	border-color: #60cdff;
+}
+
+.results {
+	margin-top: 4px;
+	list-style: none;
+}
+
+.results button {
+	display: flex;
+	gap: 6px;
+	justify-content: space-between;
+	width: 100%;
+	padding: 5px 8px;
+	border: none;
+	border-radius: 6px;
+	background: none;
+	color: #fff;
+	font: inherit;
+	font-size: 0.76rem;
+	text-align: left;
+	cursor: pointer;
+}
+
+.results button:hover {
+	background-color: rgb(255 255 255 / 10%);
+}
+
+.results span,
+.none {
+	color: rgb(255 255 255 / 55%);
+}
+
+.none {
+	padding: 5px 8px;
+	font-size: 0.76rem;
+}
+
+.credit {
+	display: block;
+	margin-top: 8px;
+	color: rgb(255 255 255 / 40%);
+	font-size: 0.62rem;
+	text-decoration: none;
+}
+
+.credit:hover {
+	text-decoration: underline;
+}

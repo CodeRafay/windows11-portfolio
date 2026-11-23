@@ -5,6 +5,7 @@ import { useRouteSync } from '../../../hooks/useWindowManager';
 import Bluescreen from '../../modules/Bluescreen/Bluescreen';
 import Footer from '../../modules/Footer/Footer';
 import Icons from '../../modules/Icons/Icons';
+import Widget from '../../modules/Widget/Widget';
 import MediaPlayer from '../../windows/MediaPlayer/MediaPlayer';
 import styles from './Layout.module.css';
 
@@ -43,6 +44,7 @@ type Props = {
 	terminal: React.ReactNode;
 	vscode: React.ReactNode;
 	calendar: React.ReactNode;
+	mail: React.ReactNode;
 };
 
 /**
@@ -58,6 +60,7 @@ function Layout({
 	terminal,
 	vscode,
 	calendar,
+	mail,
 }: Props) {
 	const isBreakpoint = useMediaQuery(880);
 	useRouteSync();
@@ -75,8 +78,10 @@ function Layout({
 				{terminal}
 				{vscode}
 				{calendar}
+				{mail}
 				<MediaPlayer />
 				<Icons />
+				<Widget />
 			</div>
 			<Footer />
 		</>

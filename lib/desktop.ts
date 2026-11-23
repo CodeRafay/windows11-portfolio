@@ -47,6 +47,15 @@ export const DESKTOP_ITEMS: DesktopItem[] = [
 		modified: '2026-11-21T09:37:00',
 	},
 	{
+		id: 'mail',
+		name: 'Contact me',
+		href: '/mail',
+		icon: '/svg/email.svg',
+		type: 'Shortcut',
+		size: '2 KB',
+		modified: '2026-11-24T09:37:00',
+	},
+	{
 		id: 'projects',
 		name: 'Projects',
 		href: '/explorer/projects',

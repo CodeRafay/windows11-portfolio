@@ -43,6 +43,7 @@ export default function RootLayout({
 	terminal,
 	vscode,
 	calendar,
+	mail,
 }: {
 	children: React.ReactNode;
 	explorer: React.ReactNode;
@@ -50,6 +51,7 @@ export default function RootLayout({
 	terminal: React.ReactNode;
 	vscode: React.ReactNode;
 	calendar: React.ReactNode;
+	mail: React.ReactNode;
 }) {
 	return (
 		<html lang="en" className={openSans.variable}>
@@ -60,6 +62,7 @@ export default function RootLayout({
 					terminal={terminal}
 					vscode={vscode}
 					calendar={calendar}
+					mail={mail}
 				>
 					{children}
 				</Layout>

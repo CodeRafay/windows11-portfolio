@@ -4,6 +4,7 @@ export type WindowId =
 	| 'terminal'
 	| 'vscode'
 	| 'calendar'
+	| 'mail'
 	| 'mediaPlayer';
 
 export type WindowConfig = {
@@ -58,6 +59,14 @@ export const WINDOWS: Record<WindowId, WindowConfig> = {
 		icon: '/icons/calendar/calendar.png',
 		defaultPath: '/calendar',
 		routePrefix: '/calendar',
+		pinned: false,
+	},
+	mail: {
+		id: 'mail',
+		name: 'Mail',
+		icon: '/svg/email.svg',
+		defaultPath: '/mail',
+		routePrefix: '/mail',
 		pinned: false,
 	},
 	mediaPlayer: {
