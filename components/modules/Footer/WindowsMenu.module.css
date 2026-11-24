@@ -156,7 +156,7 @@
 .winMenuFooter {
 	position: absolute;
 	bottom: 0;
-	z-index: 1;
+	z-index: 3; /* Above .winMenuContainer (2), which spans the whole menu. */
 	display: flex;
 	justify-content: space-between;
 	width: 100%;

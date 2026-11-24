@@ -6,6 +6,7 @@ import FileExplorer from '../../../../components/windows/FileExplorer/FileExplor
 import styles from '../../../../styles/utils/List.module.css';
 import type { ProjectType } from '../../../../types';
 import { GITHUB_USER, pageMetadata } from '../../../../lib/metadata';
+import { HIDDEN_REPOS } from '../../../../lib/projects';
 
 export const metadata = pageMetadata({
 	title: 'Projects',
@@ -128,7 +129,10 @@ async function getProjects(): Promise<ProjectType[]> {
 		.filter(
 			(project: ProjectType) =>
 				project.fork === false &&
-				project.full_name !== `${GITHUB_USER}/${GITHUB_USER}`,
+				project.full_name !== `${GITHUB_USER}/${GITHUB_USER}` &&
+				!HIDDEN_REPOS.some(
+					(name) => name.toLowerCase() === project.name.toLowerCase(),
+				),
 		)
 		.sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
 		// GitHub returns ~100 fields per repo; keep only what the page uses.

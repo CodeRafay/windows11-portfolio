@@ -38,7 +38,6 @@ const FILE_TYPES: Record<string, [string, string, string]> = {
 	jsx: ['JSX', '#e5c907', 'JavaScript React'],
 	html: ['<>', '#e34c26', 'HTML'],
 	ejs: ['EJS', '#b4ca65', 'EJS'],
-	md: ['M↓', '#519aba', 'Markdown'],
 	asm: ['ASM', '#a074c4', 'Assembly'],
 	cpp: ['C++', '#f34b7d', 'C++'],
 	cs: ['C#', '#68217a', 'C#'],

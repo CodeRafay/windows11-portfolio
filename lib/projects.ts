@@ -306,16 +306,6 @@ export const PROJECTS: Project[] = [
 		image: 'quote-generator.webp',
 	},
 	{
-		file: 'echokids.md',
-		folder: 'web',
-		name: 'EchoKids',
-		year: 2025,
-		summary:
-			'An educational PWA for kids aged 4–10 that mixes interactive stories, vocabulary building and quizzes. Multi-language and offline-first for low-bandwidth areas.',
-		stack: ['PWA', 'Offline-first'],
-		repo: 'EchoKids',
-	},
-	{
 		file: 'growvy.html',
 		folder: 'web',
 		name: 'Growvy',
@@ -489,3 +479,6 @@ export const PROJECTS: Project[] = [
 		repo: 'PythonProgramming',
 	},
 ];
+
+/** Public repos kept off the site, including the live GitHub list in Explorer. */
+export const HIDDEN_REPOS = ['EchoKids', 'test-journal-python'];
