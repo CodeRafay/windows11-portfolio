@@ -4,3 +4,16 @@
 	background-position: center;
 	background-size: cover;
 }
+
+/* Phones: only the <main> phone pages show; windows, icons and the widget hide. */
+@media (width <= 880px) {
+	.container {
+		height: auto;
+		background-image: none;
+	}
+
+	.container > :not(main),
+	.desktopOnly {
+		display: none !important;
+	}
+}

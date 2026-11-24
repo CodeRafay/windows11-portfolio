@@ -1,16 +1,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import MobileView from '../../../../components/mobile/MobileView';
+import mobile from '../../../../components/mobile/Mobile.module.css';
 import FileExplorer from '../../../../components/windows/FileExplorer/FileExplorer';
 import styles from '../../../../styles/utils/List.module.css';
-import {
-	CV_URL,
-	DISCORD_ID,
-	DISCORD_USERNAME,
-	EMAIL,
-	GITHUB_USER,
-	LINKEDIN_URL,
-	pageMetadata,
-} from '../../../../lib/metadata';
+import { LINKS, pageMetadata } from '../../../../lib/metadata';
 
 export const metadata = pageMetadata({
 	title: 'Links',
@@ -18,23 +12,6 @@ export const metadata = pageMetadata({
 		'Where to find me: GitHub, LinkedIn, Discord, email and my CV.',
 	path: '/explorer/links',
 });
-
-const LINKS = [
-	{
-		name: 'GitHub',
-		href: `https://github.com/${GITHUB_USER}`,
-		icon: '/svg/github.svg',
-	},
-	{ name: 'LinkedIn', href: LINKEDIN_URL, icon: '/svg/linkedin.svg' },
-	{ name: 'Email', href: `mailto:${EMAIL}`, icon: '/svg/email.svg' },
-	{
-		name: `Discord (${DISCORD_USERNAME})`,
-		// A Discord profile URL needs the numeric user ID, not the username.
-		href: DISCORD_ID ? `https://discord.com/users/${DISCORD_ID}` : '',
-		icon: '/svg/discord.svg',
-	},
-	{ name: 'Rafay_Adeel_CV.pdf', href: CV_URL, icon: '/svg/pdf.svg' },
-];
 
 function Links() {
 	const content = () => {
@@ -82,13 +59,37 @@ function Links() {
 		);
 	};
 	return (
-		<FileExplorer
-			icon="folder"
-			folder="Links"
-			topNav={true}
-			itemCount={LINKS.length}
-			component={content()}
-		/>
+		<>
+			<MobileView path="/explorer/links" title="Links">
+				<ul className={mobile.list}>
+					{LINKS.map((item) => (
+						<li key={item.href}>
+							<a
+								className={mobile.row}
+								href={item.href}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								<Image
+									src={item.icon}
+									alt=""
+									width={22}
+									height={22}
+								/>
+								{item.name}
+							</a>
+						</li>
+					))}
+				</ul>
+			</MobileView>
+			<FileExplorer
+				icon="folder"
+				folder="Links"
+				topNav={true}
+				itemCount={LINKS.length}
+				component={content()}
+			/>
+		</>
 	);
 }
 

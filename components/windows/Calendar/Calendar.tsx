@@ -6,6 +6,7 @@ import { VscChevronDown, VscChevronRight, VscMenu } from 'react-icons/vsc';
 import {
 	CALENDARS,
 	EVENTS,
+	EVENTS_NEWEST_FIRST,
 	formatMonth,
 	formatRange,
 	type CalendarId,
@@ -18,10 +19,7 @@ import styles from './Calendar.module.css';
 const colorOf = (id: CalendarId) =>
 	CALENDARS.find((c) => c.id === id)?.color ?? '#999';
 
-// Newest first; "YYYY" sorts before "YYYY-MM" of the same year, so pad it.
-const sorted = [...EVENTS].sort((a, b) =>
-	b.start.padEnd(7, '-13').localeCompare(a.start.padEnd(7, '-13')),
-);
+const sorted = EVENTS_NEWEST_FIRST;
 const years = [...new Set(sorted.map((e) => e.start.slice(0, 4)))];
 
 function Schedule() {

@@ -2,7 +2,16 @@ import { GoogleAnalytics } from '@next/third-parties/google';
 import type { Metadata, Viewport } from 'next';
 import { Open_Sans } from 'next/font/google';
 import Layout from '../components/layouts/Layout/Layout';
-import { OWNER, SITE_URL, siteOpenGraph } from '../lib/metadata';
+import { EVENTS } from '../lib/experience';
+import {
+	LINKS,
+	OWNER,
+	ROLE,
+	SITE_TITLE,
+	SITE_URL,
+	SUMMARY,
+	siteOpenGraph,
+} from '../lib/metadata';
 import '../styles/globals.css';
 
 const GA_ID = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS;
@@ -16,11 +25,19 @@ const openSans = Open_Sans({
 
 export const metadata: Metadata = {
 	metadataBase: new URL(SITE_URL),
-	title: OWNER,
+	title: SITE_TITLE,
+	description: SUMMARY,
 	authors: [{ name: OWNER }],
 	creator: OWNER,
 	publisher: OWNER,
-	keywords: [OWNER, 'portfolio', 'coding', 'development'],
+	keywords: [
+		OWNER,
+		ROLE,
+		'full stack developer',
+		'AI/ML engineer',
+		'computer vision',
+		'portfolio',
+	],
 	robots: { index: true, follow: true },
 	other: {
 		language: 'english',
@@ -28,6 +45,56 @@ export const metadata: Metadata = {
 		subject: 'Personal',
 	},
 	openGraph: { ...siteOpenGraph, url: '/' },
+};
+
+const currentJob = EVENTS.find(
+	(e) => e.calendar === 'work' && e.end === 'present',
+);
+
+// Tells search and answer engines who this site is about (schema.org).
+// No location on purpose.
+const jsonLd = {
+	'@context': 'https://schema.org',
+	'@graph': [
+		{
+			'@type': 'Person',
+			'@id': `${SITE_URL}/#person`,
+			name: OWNER,
+			url: SITE_URL,
+			jobTitle: ROLE,
+			description: SUMMARY,
+			...(currentJob && {
+				worksFor: { '@type': 'Organization', name: currentJob.org },
+			}),
+			alumniOf: {
+				'@type': 'CollegeOrUniversity',
+				name: 'FAST National University of Computer and Emerging Sciences (FAST NUCES)',
+			},
+			knowsAbout: [
+				'Full stack development',
+				'Next.js',
+				'React',
+				'Node.js',
+				'Python',
+				'Machine learning',
+				'Computer vision',
+				'PyTorch',
+				'Automation',
+			],
+			// Profiles only: not mailto: or the CV file.
+			sameAs: LINKS.filter(
+				(l) =>
+					l.href.startsWith('https://') && !l.href.endsWith('.pdf'),
+			).map((l) => l.href),
+		},
+		{
+			'@type': 'WebSite',
+			'@id': `${SITE_URL}/#website`,
+			name: OWNER,
+			url: SITE_URL,
+			author: { '@id': `${SITE_URL}/#person` },
+		},
+	],
 };
 
 export const viewport: Viewport = {
@@ -57,6 +124,12 @@ export default function RootLayout({
 	return (
 		<html lang="en" className={openSans.variable}>
 			<body>
+				<script
+					type="application/ld+json"
+					dangerouslySetInnerHTML={{
+						__html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+					}}
+				/>
 				<Layout
 					explorer={explorer}
 					notepad={notepad}

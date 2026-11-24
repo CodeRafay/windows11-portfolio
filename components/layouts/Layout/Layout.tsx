@@ -1,42 +1,13 @@
 'use client';
 
-import { useCallback, useSyncExternalStore } from 'react';
 import { useRouteSync } from '../../../hooks/useWindowManager';
-import Bluescreen from '../../modules/Bluescreen/Bluescreen';
+import { MobileFallback } from '../../mobile/MobileView';
 import Footer from '../../modules/Footer/Footer';
 import Icons from '../../modules/Icons/Icons';
 import LockScreen from '../../modules/LockScreen/LockScreen';
 import Widget from '../../modules/Widget/Widget';
 import MediaPlayer from '../../windows/MediaPlayer/MediaPlayer';
 import styles from './Layout.module.css';
-
-/**
- * Subscribes to a max-width media query. Uses useSyncExternalStore rather than
- * useEffect + setState so the first client render already has the real value
- * and no cascading render is triggered.
- */
-const useMediaQuery = (width: number) => {
-	const query = `(max-width: ${width}px)`;
-
-	const subscribe = useCallback(
-		(onChange: () => void) => {
-			const media = window.matchMedia(query);
-			media.addEventListener('change', onChange);
-			return () => media.removeEventListener('change', onChange);
-		},
-		[query],
-	);
-
-	const getSnapshot = useCallback(
-		() => window.matchMedia(query).matches,
-		[query],
-	);
-
-	// The server has no viewport; assume the desktop layout.
-	const getServerSnapshot = () => false;
-
-	return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-};
 
 type Props = {
 	children: React.ReactNode;
@@ -63,13 +34,10 @@ function Layout({
 	calendar,
 	mail,
 }: Props) {
-	const isBreakpoint = useMediaQuery(880);
 	useRouteSync();
 
-	if (isBreakpoint) {
-		return <Bluescreen errorCode="SCREEN_WIDTH_NOT_SUPPORTED" />;
-	}
-
+	// Phones get the server-rendered <main> pages (components/mobile) instead
+	// of the desktop; Layout.module.css hides everything else below 880px.
 	return (
 		<>
 			<div className={`${styles.container} layout`}>
@@ -83,9 +51,12 @@ function Layout({
 				<MediaPlayer />
 				<Icons />
 				<Widget />
+				<MobileFallback />
 			</div>
-			<Footer />
-			<LockScreen />
+			<div className={styles.desktopOnly}>
+				<Footer />
+				<LockScreen />
+			</div>
 		</>
 	);
 }

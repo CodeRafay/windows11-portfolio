@@ -1,5 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import MobileView from '../../../../components/mobile/MobileView';
+import mobile from '../../../../components/mobile/Mobile.module.css';
 import FileExplorer from '../../../../components/windows/FileExplorer/FileExplorer';
 import styles from '../../../../styles/utils/List.module.css';
 import { pageMetadata } from '../../../../lib/metadata';
@@ -107,7 +109,7 @@ async function Podcasts() {
 							<div className={styles.listItemName}>
 								<Image
 									src={`/icons/podcasts/${podcast.icon}.png`}
-									alt="icon"
+									alt=""
 									width={16}
 									quality={100}
 									height={16}
@@ -126,13 +128,38 @@ async function Podcasts() {
 		);
 	};
 	return (
-		<FileExplorer
-			icon="folder"
-			folder="Podcasts I listen to"
-			topNav={true}
-			itemCount={PODCASTS.length}
-			component={content()}
-		/>
+		<>
+			<MobileView path="/explorer/podcasts" title="Podcasts I listen to">
+				<ul className={mobile.list}>
+					{PODCASTS.map((item) => (
+						<li key={`https://open.spotify.com/show/${item.id}`}>
+							<a
+								className={mobile.row}
+								href={`https://open.spotify.com/show/${item.id}`}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								<Image
+									src={`/icons/podcasts/${item.icon}.png`}
+									alt=""
+									width={36}
+									height={36}
+									quality={100}
+								/>
+								{item.name}
+							</a>
+						</li>
+					))}
+				</ul>
+			</MobileView>
+			<FileExplorer
+				icon="folder"
+				folder="Podcasts I listen to"
+				topNav={true}
+				itemCount={PODCASTS.length}
+				component={content()}
+			/>
+		</>
 	);
 }
 

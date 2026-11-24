@@ -39,3 +39,11 @@ textarea::-webkit-scrollbar-thumb {
 	background-color: #a9a9a9;
 	outline: 1px solid #708090;
 }
+
+/* The desktop is fixed to the viewport; the phone layout scrolls. */
+@media (width <= 880px) {
+	body {
+		overflow: auto;
+		background-color: #101014;
+	}
+}

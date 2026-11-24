@@ -1,3 +1,5 @@
+import MobileView from '../../../../components/mobile/MobileView';
+import mobile from '../../../../components/mobile/Mobile.module.css';
 import Notepad from '../../../../components/windows/Notepad/Notepad';
 import {
 	DISCORD_USERNAME,
@@ -6,11 +8,12 @@ import {
 	LINKEDIN_URL,
 	OWNER,
 	pageMetadata,
+	ROLE,
 } from '../../../../lib/metadata';
 
 export const metadata = pageMetadata({
 	title: 'About me',
-	description: 'Who am I? I guess you will find out after reading this.',
+	description: `About ${OWNER}: ${ROLE}, FAST NUCES computer science graduate, experience, skills, certifications and how to reach me.`,
 	path: '/notepad/about',
 });
 
@@ -69,7 +72,15 @@ Discord: ${DISCORD_USERNAME}
 GitHub: https://github.com/${GITHUB_USER}`;
 
 function About() {
-	return <Notepad fileName="About me.txt" initialText={aboutText()} />;
+	const text = aboutText();
+	return (
+		<>
+			<MobileView path="/notepad/about" title={`About ${OWNER}`}>
+				<p className={mobile.prose}>{text}</p>
+			</MobileView>
+			<Notepad fileName="About me.txt" initialText={text} />
+		</>
+	);
 }
 
 export default About;

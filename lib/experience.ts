@@ -149,3 +149,8 @@ export const formatRange = (event: CalendarEvent) =>
 	event.end
 		? `${formatMonth(event.start)} – ${formatMonth(event.end)}`
 		: formatMonth(event.start);
+
+// Newest first; "YYYY" sorts before "YYYY-MM" of the same year, so pad it.
+export const EVENTS_NEWEST_FIRST = [...EVENTS].sort((a, b) =>
+	b.start.padEnd(7, '-13').localeCompare(a.start.padEnd(7, '-13')),
+);

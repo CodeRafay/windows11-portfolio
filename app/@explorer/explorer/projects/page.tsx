@@ -1,5 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import MobileView from '../../../../components/mobile/MobileView';
+import mobile from '../../../../components/mobile/Mobile.module.css';
 import FileExplorer from '../../../../components/windows/FileExplorer/FileExplorer';
 import styles from '../../../../styles/utils/List.module.css';
 import type { ProjectType } from '../../../../types';
@@ -12,7 +14,8 @@ export const metadata = pageMetadata({
 	path: '/explorer/projects',
 });
 
-export const revalidate = 10;
+// GitHub allows 60 unauthenticated requests an hour per IP.
+export const revalidate = 3600;
 
 async function Projects() {
 	const data = await getProjects();
@@ -52,7 +55,7 @@ async function Projects() {
 								<Image
 									src="/svg/github.svg"
 									unoptimized
-									alt="icon"
+									alt=""
 									width={16}
 									height={16}
 								></Image>
@@ -72,15 +75,41 @@ async function Projects() {
 		);
 	};
 	return (
-		<FileExplorer
-			icon="folder"
-			folder="Projects"
-			// Falsy lets FileExplorer render its own
-			// "This folder is empty." message.
-			component={data.length ? content() : undefined}
-			topNav={true}
-			itemCount={data.length}
-		/>
+		<>
+			<MobileView path="/explorer/projects" title="GitHub repositories">
+				<ul className={mobile.list}>
+					{data.map((item) => (
+						<li key={item.html_url}>
+							<a
+								className={mobile.row}
+								href={item.html_url}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								<Image
+									src="/svg/github.svg"
+									alt=""
+									width={20}
+									height={20}
+									unoptimized
+								/>
+								{item.name}
+								<small>{item.updated_at.slice(0, 10)}</small>
+							</a>
+						</li>
+					))}
+				</ul>
+			</MobileView>
+			<FileExplorer
+				icon="folder"
+				folder="Projects"
+				// Falsy lets FileExplorer render its own
+				// "This folder is empty." message.
+				component={data.length ? content() : undefined}
+				topNav={true}
+				itemCount={data.length}
+			/>
+		</>
 	);
 }
 

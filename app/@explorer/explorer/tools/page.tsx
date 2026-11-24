@@ -10,6 +10,8 @@ import {
 	SiSupabase,
 	SiVercel,
 } from 'react-icons/si';
+import MobileView from '../../../../components/mobile/MobileView';
+import mobile from '../../../../components/mobile/Mobile.module.css';
 import FileExplorer from '../../../../components/windows/FileExplorer/FileExplorer';
 import styles from '../../../../styles/utils/List.module.css';
 import { pageMetadata } from '../../../../lib/metadata';
@@ -63,13 +65,25 @@ function Tools() {
 		);
 	};
 	return (
-		<FileExplorer
-			icon="folder"
-			folder="Tools"
-			topNav={true}
-			itemCount={TOOLS.length}
-			component={content()}
-		/>
+		<>
+			<MobileView path="/explorer/tools" title="Tools I use">
+				<ul className={mobile.list}>
+					{TOOLS.map((tool) => (
+						<li key={tool.name} className={mobile.row}>
+							{tool.icon}
+							{tool.name}
+						</li>
+					))}
+				</ul>
+			</MobileView>
+			<FileExplorer
+				icon="folder"
+				folder="Tools"
+				topNav={true}
+				itemCount={TOOLS.length}
+				component={content()}
+			/>
+		</>
 	);
 }
 
