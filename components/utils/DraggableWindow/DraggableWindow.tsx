@@ -50,6 +50,22 @@ const handleStyles = {
 
 type MinimizeTarget = { x: number; y: number; scale: number };
 
+/**
+ * Keeps the title bar grabbable: never above the screen or under the
+ * taskbar, and at least 100px of free title bar on screen sideways (the
+ * caption buttons take the right ~140px, so that edge keeps 240px).
+ */
+const keepGrabbable = (
+	x: number,
+	y: number,
+	width: number,
+	viewport: { width: number; height: number },
+) => ({
+	x: Math.min(Math.max(x, 240 - width), viewport.width - 100),
+	// The top edge wins on a viewport too short for both limits.
+	y: Math.max(0, Math.min(y, viewport.height - TASKBAR_HEIGHT - 40)),
+});
+
 // Restoring and minimizing use a longer curve than maximizing, which only
 // changes the corners.
 const restoreTransition = { duration: 0.2, ease: 'easeOut' } as const;
@@ -124,6 +140,11 @@ function DraggableWindow({
 	}, [setTitle, topTitle, windowId]);
 
 	const { open, minimized, maximized, rect } = win;
+	// Clamped at render time too, so shrinking the browser can't strand a window.
+	const shown = rect && {
+		...rect,
+		...keepGrabbable(rect.x, rect.y, rect.width, viewport),
+	};
 
 	const handleFocus = (e: MouseEvent) => {
 		// The title bar buttons act on the window themselves.
@@ -143,7 +164,7 @@ function DraggableWindow({
 					width: viewport.width,
 					height: viewport.height - TASKBAR_HEIGHT,
 				}
-			: rect!;
+			: shown!;
 		const button = document
 			.querySelector(`[data-taskbar-window="${windowId}"]`)
 			?.getBoundingClientRect();
@@ -176,7 +197,10 @@ function DraggableWindow({
 						setIsDragging(true);
 					}}
 					onDragStop={(e, d) => {
-						setRect(windowId, { ...rect, x: d.x, y: d.y });
+						setRect(windowId, {
+							...rect,
+							...keepGrabbable(d.x, d.y, rect.width, viewport),
+						});
 						setIsDragging(false);
 					}}
 					onResizeStart={() => {
@@ -203,7 +227,7 @@ function DraggableWindow({
 							: { width: rect.width, height: rect.height }
 					}
 					position={
-						maximized ? { x: 0, y: 0 } : { x: rect.x, y: rect.y }
+						maximized ? { x: 0, y: 0 } : { x: shown!.x, y: shown!.y }
 					}
 					minWidth={DEFAULT_WIDTH}
 					minHeight={DEFAULT_HEIGHT}
