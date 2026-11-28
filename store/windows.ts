@@ -77,12 +77,31 @@ const initialWindow = (id: WindowId): WindowState => ({
 	session: 0,
 });
 
-const centeredRect = (): Rect => ({
-	x: Math.max(0, (window.innerWidth - DEFAULT_WIDTH) / 2),
-	y: Math.max(0, (window.innerHeight - TASKBAR_HEIGHT - DEFAULT_HEIGHT) / 2),
-	width: DEFAULT_WIDTH,
-	height: DEFAULT_HEIGHT,
-});
+const CASCADE_STEP = 32;
+const CASCADE_SLOTS = 5;
+
+// Starts centred and shifts down-right per step, but never past the edge of
+// the free area so a window that fits is never pushed off screen.
+const centeredRect = (step: number): Rect => {
+	const freeX = window.innerWidth - DEFAULT_WIDTH;
+	const freeY = window.innerHeight - TASKBAR_HEIGHT - DEFAULT_HEIGHT;
+	const offset = step * CASCADE_STEP;
+	return {
+		x: Math.max(0, Math.min(freeX / 2 + offset, freeX)),
+		y: Math.max(0, Math.min(freeY / 2 + offset, freeY)),
+		width: DEFAULT_WIDTH,
+		height: DEFAULT_HEIGHT,
+	};
+};
+
+/** First cascade slot no open window sits on, so new windows never cover one. */
+const cascadeRect = (taken: Rect[]): Rect => {
+	for (let step = 0; step < CASCADE_SLOTS; step++) {
+		const r = centeredRect(step);
+		if (!taken.some((t) => t.x === r.x && t.y === r.y)) return r;
+	}
+	return centeredRect(0);
+};
 
 /** The front-most window that is open and not minimized, like Windows picks. */
 const topVisible = (
@@ -115,10 +134,13 @@ export const useWindowStore = create<WindowStore>()((set, get) => {
 		open: (id, path) => {
 			const { windows, taskbarOrder } = get();
 			const current = windows[id];
+			const taken = WINDOW_IDS.flatMap((w) =>
+				w !== id && windows[w].open && windows[w].rect ? [windows[w].rect] : [],
+			);
 			update(id, {
 				open: true,
 				minimized: false,
-				rect: current.rect ?? centeredRect(),
+				rect: current.rect ?? cascadeRect(taken),
 				path: path ?? current.path,
 				session: current.open ? current.session : current.session + 1,
 			});
