@@ -1,7 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { usePendingItem } from '../../../hooks/useWindowManager';
 import { VscChevronDown, VscChevronRight, VscMenu } from 'react-icons/vsc';
 import {
 	CALENDARS,
@@ -26,6 +27,25 @@ function Schedule() {
 	const [hidden, setHidden] = useState<CalendarId[]>([]);
 	const [expanded, setExpanded] = useState<string | null>(null);
 	const visible = sorted.filter((e) => !hidden.includes(e.calendar));
+	const schedule = useRef<HTMLElement>(null);
+
+	// Opened from Start menu search: show the event's calendar, expand the
+	// event and scroll the schedule (not the page) to it once it renders.
+	usePendingItem('calendar', (id) => {
+		const event = EVENTS.find((e) => e.id === id);
+		if (!event) return;
+		setHidden((h) => h.filter((c) => c !== event.calendar));
+		setExpanded(id);
+		requestAnimationFrame(() => {
+			const main = schedule.current;
+			const row = main?.querySelector(`[data-event="${id}"]`);
+			if (!main || !row) return;
+			main.scrollTop +=
+				row.getBoundingClientRect().top -
+				main.getBoundingClientRect().top -
+				8;
+		});
+	});
 
 	const toggle = (id: CalendarId) =>
 		setHidden((h) =>
@@ -67,7 +87,7 @@ function Schedule() {
 				))}
 			</aside>
 
-			<main className={styles.schedule}>
+			<main className={styles.schedule} ref={schedule}>
 				{years.map((year) => {
 					const events = visible.filter((e) =>
 						e.start.startsWith(year),
@@ -83,7 +103,11 @@ function Schedule() {
 										? formatMonth(e.start).slice(0, 3)
 										: '';
 								return (
-									<div key={e.id} className={styles.row}>
+									<div
+										key={e.id}
+										className={styles.row}
+										data-event={e.id}
+									>
 										<div className={styles.date}>
 											<span>{month}</span>
 										</div>

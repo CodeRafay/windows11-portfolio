@@ -45,6 +45,8 @@ type WindowStore = {
 	explorerHistory: ExplorerHistory;
 	/** Last opened media; kept after close so the window can animate out. */
 	media: OpenMedia | null;
+	/** An item to select once its window is open (a project, an event). */
+	pendingItem: { windowId: WindowId; id: string } | null;
 
 	open: (id: WindowId, path?: string) => void;
 	focus: (id: WindowId) => void;
@@ -55,6 +57,7 @@ type WindowStore = {
 	setTitle: (id: WindowId, title: string) => void;
 	clearFocus: () => void;
 	openMedia: (media: OpenMedia) => void;
+	setPendingItem: (item: WindowStore['pendingItem']) => void;
 	/** Records an explorer route; a revisit of the current entry is ignored. */
 	explorerVisit: (path: string) => void;
 	/** Moves through explorer history and returns the route to navigate to. */
@@ -130,12 +133,15 @@ export const useWindowStore = create<WindowStore>()((set, get) => {
 		nextZ: BASE_Z,
 		explorerHistory: { entries: [], index: -1 },
 		media: null,
+		pendingItem: null,
 
 		open: (id, path) => {
 			const { windows, taskbarOrder } = get();
 			const current = windows[id];
 			const taken = WINDOW_IDS.flatMap((w) =>
-				w !== id && windows[w].open && windows[w].rect ? [windows[w].rect] : [],
+				w !== id && windows[w].open && windows[w].rect
+					? [windows[w].rect]
+					: [],
 			);
 			update(id, {
 				open: true,
@@ -226,6 +232,8 @@ export const useWindowStore = create<WindowStore>()((set, get) => {
 			set({ media });
 			get().open('mediaPlayer');
 		},
+
+		setPendingItem: (pendingItem) => set({ pendingItem }),
 
 		explorerVisit: (path) => {
 			const { entries, index } = get().explorerHistory;

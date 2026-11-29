@@ -20,9 +20,11 @@
 .winMenuContainer {
 	position: absolute;
 	z-index: 2;
+	display: flex;
+	flex-direction: column;
 	width: 100%;
-	height: 100%;
-	padding: 30px;
+	height: calc(100% - 52px); /* Stops above .winMenuFooter. */
+	padding: 24px 30px 10px;
 	border-radius: 15px;
 }
 
@@ -32,14 +34,17 @@
 	height: 100%;
 	border: 1px solid rgb(128 128 128 / 27.5%);
 	border-radius: 15px;
+	background-color: rgb(32 32 32 / 82%);
 	background-image: url('/images/darknoice.png');
-	opacity: 0.9;
+
+	/* Acrylic, like Windows 11: windows behind blur instead of showing through. */
+	backdrop-filter: blur(30px) saturate(1.2);
 }
 
 .winMenuSearch input[type='text'] {
 	box-sizing: border-box;
 	width: 100%;
-	margin: 8px 0;
+	margin: 0 0 8px;
 	padding: 8px;
 	padding-left: 40px;
 	border: 1px solid rgb(128 128 128 / 17.2%);
@@ -57,100 +62,264 @@
 
 .winMenuSearch .inputWithIcon svg {
 	position: absolute;
-	top: 8px;
+	top: 0;
 	left: 0;
 	padding: 8px;
 	padding-bottom: 5px;
 	font-size: 2rem;
 }
 
-.winMenuPinned {
+/* Every clickable thing in the menu is a <button>; strip the defaults. */
+.winMenu button {
+	border: none;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 6px;
+	min-height: 0;
+	color: #fff;
+}
+
+.fill {
 	display: flex;
 	flex-direction: column;
-	justify-content: space-between;
-	height: calc(100% - 100px);
+	height: 100%;
+	min-height: 0;
 }
 
-.winMenuPinnedTop {
+.scroll {
+	flex: 1;
+	overflow-y: auto;
+	min-height: 0;
+	scrollbar-color: #555 transparent;
+	scrollbar-width: thin;
+}
+
+.sectionHeader {
 	display: flex;
+	align-items: center;
 	justify-content: space-between;
-	margin-top: 20px;
+	margin: 10px 20px 6px;
 }
 
-.winMenuPinnedTop p {
-	font-size: 0.6rem;
-}
-
-.winMenuPinnedTop h2 {
+.sectionHeader h2 {
 	color: #fff;
 	font-size: 0.8rem;
 }
 
-.winMenuPinnedTop div:nth-child(2) {
+.winMenu .pill {
 	display: flex;
 	gap: 5px;
 	align-items: center;
-	justify-content: center;
 	height: 25px;
 	padding: 0 10px;
 	border-radius: 5px;
 	background-color: #353636;
-	color: #fff;
-	font-size: 0.8rem;
+	font-size: 0.6rem;
 }
 
-.winMenuRecommendedBottom {
+.winMenu .pill:hover {
+	background-color: #424343;
+}
+
+.pinned {
+	display: grid;
+	grid-template-columns: repeat(6, 1fr);
+	padding: 0 10px;
+}
+
+.winMenu .tile {
 	display: flex;
 	flex-direction: column;
-	margin-top: 5px;
-}
-
-.winMenuRecommendedItem {
-	display: flex;
-	gap: 5px;
-	width: 100%;
-}
-
-/* Direct child, not `div`: these tiles are <Link>s, so Next renders them as
-   <a>, while the Chrome tile is still a plain <div>. */
-.winMenuRecommendedItem > * {
-	display: flex;
 	gap: 5px;
 	align-items: center;
-	width: 50%;
-	padding: 8px 10px;
+	justify-content: center;
+	height: 72px;
+	padding: 4px;
 	border-radius: 5px;
-}
-
-.winMenuRecommendedItem > *:hover {
-	background-color: #2e2e2e;
-}
-
-.winMenuPinnedBottom {
-	display: flex;
-	align-items: center;
-	margin-top: 5px;
+	font-size: 0.65rem;
 	text-align: center;
 }
 
-.winMenuPinnedBottom > * {
+.tile span {
+	display: -webkit-box;
+	overflow: hidden;
+	width: 100%;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+}
+
+.recommended {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 2px 6px;
+	align-content: start;
+	padding: 0 10px;
+}
+
+.recommendedItem {
 	display: flex;
-	flex-direction: column;
-	gap: 3px;
+	gap: 10px;
 	align-items: center;
-	justify-content: center;
-	width: 80px;
-	height: 80px;
+	min-width: 0;
+	padding: 7px 10px;
 	border-radius: 5px;
 }
 
-.winMenuPinnedBottom > *:hover {
-	background-color: #353636;
+.tile:hover,
+.recommendedItem:hover,
+.result:hover,
+.winMenu .selected,
+.actions button:hover {
+	background-color: #2e2e2e;
 }
 
-.winMenuPinnedContainer {
-	padding-right: 20px;
-	padding-left: 20px;
+.resultText {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.name {
+	overflow: hidden;
+	font-size: 0.72rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.subtitle {
+	overflow: hidden;
+	color: #a8a8a8;
+	font-size: 0.62rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.letter {
+	margin: 10px 10px 4px;
+	color: #fff;
+	font-size: 0.72rem;
+}
+
+.result {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	width: 100%;
+	min-width: 0;
+	padding: 6px 10px;
+	border-radius: 4px;
+}
+
+.resultBig {
+	padding: 10px;
+}
+
+.resultBig .name {
+	font-size: 0.8rem;
+}
+
+.search {
+	display: grid;
+	grid-template-columns: 55% 1fr;
+	gap: 10px;
+	height: 100%;
+	min-height: 0;
+}
+
+.resultList {
+	overflow-y: auto;
+	min-height: 0;
+	scrollbar-color: #555 transparent;
+	scrollbar-width: thin;
+}
+
+.resultList h3 {
+	margin: 10px 10px 4px;
+	color: #fff;
+	font-size: 0.7rem;
+}
+
+.resultList h3:first-child {
+	margin-top: 4px;
+}
+
+.noResults {
+	margin: 10px;
+	color: #c6c6c6;
+	font-size: 0.75rem;
+}
+
+.webIcon {
+	flex-shrink: 0;
+	width: 24px;
+	height: 24px;
+	color: #c6c6c6;
+}
+
+.details {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	align-items: center;
+	overflow-y: auto;
+	min-height: 0;
+	padding: 20px 12px 12px;
+	border-radius: 8px;
+	background-color: rgb(255 255 255 / 4%);
+	text-align: center;
+	scrollbar-width: none;
+}
+
+.details .subtitle {
+	white-space: normal;
+}
+
+.detailsName {
+	margin-top: 8px;
+	color: #fff;
+	font-size: 0.85rem;
+	overflow-wrap: anywhere;
+}
+
+.detailsWebIcon {
+	width: 48px;
+	height: 48px;
+	color: #c6c6c6;
+}
+
+.description {
+	margin-top: 6px;
+	color: #c6c6c6;
+	font-size: 0.65rem;
+	line-height: 1.4;
+	text-align: left;
+}
+
+.actions {
+	align-self: stretch;
+	margin-top: 10px;
+	padding-top: 8px;
+	border-top: 1px solid rgb(128 128 128 / 27.5%);
+}
+
+.winMenu .actions button {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	width: 100%;
+	padding: 7px 8px;
+	border-radius: 4px;
+	font-size: 0.7rem;
 }
 
 .winMenuFooter {
@@ -180,20 +349,16 @@
 	margin-left: 20px;
 }
 
-.power {
+.winMenu .power {
 	display: flex;
 	align-items: center;
 	margin-right: 20px;
 	padding: 6px;
-	border: none;
 	border-radius: 4px;
-	background: none;
-	color: inherit;
 	font-size: inherit;
-	cursor: pointer;
 }
 
-.power:hover {
+.winMenu .power:hover {
 	background-color: rgb(255 255 255 / 10%);
 }
 

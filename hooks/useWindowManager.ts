@@ -1,7 +1,13 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { type MouseEvent, useCallback, useEffect, useMemo } from 'react';
+import {
+	type MouseEvent,
+	useCallback,
+	useEffect,
+	useEffectEvent,
+	useMemo,
+} from 'react';
 import { WINDOWS, windowForPath, type WindowId } from '../lib/windows';
 import { useWindowStore } from '../store/windows';
 
@@ -20,6 +26,28 @@ export function useRouteSync() {
 		store.open(id, pathname);
 		if (id === 'fileExplorer') store.explorerVisit(pathname);
 	}, [pathname]);
+}
+
+/**
+ * Calls `select` with the item the Start menu asked this window to show.
+ * Waits until the window is open: a closed window's content stays mounted
+ * and is replaced on relaunch, so it must not take the request first.
+ */
+export function usePendingItem(
+	windowId: WindowId,
+	select: (id: string) => void,
+) {
+	const id = useWindowStore((s) =>
+		s.windows[windowId].open && s.pendingItem?.windowId === windowId
+			? s.pendingItem.id
+			: null,
+	);
+	const onItem = useEffectEvent(select);
+	useEffect(() => {
+		if (!id) return;
+		onItem(id);
+		useWindowStore.getState().setPendingItem(null);
+	}, [id]);
 }
 
 /** Opens and focuses the window for a route the URL already points at. */

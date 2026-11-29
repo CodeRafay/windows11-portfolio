@@ -103,7 +103,8 @@ export const parentOf = (path: string): string | null => {
 	return HOME_PATH;
 };
 
-const ADDRESSABLE = [
+/** Every folder with its own route; also what Start menu search finds. */
+export const ADDRESSABLE: NavItem[] = [
 	HOME,
 	...FOLDERS,
 	THIS_PC,

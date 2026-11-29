@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
+import { usePendingItem } from '../../../hooks/useWindowManager';
 import {
 	VscAccount,
 	VscBell,
@@ -169,6 +170,8 @@ function Workspace() {
 		if (active === file)
 			setActive(next[Math.min(index, next.length - 1)] ?? '');
 	};
+
+	usePendingItem('vscode', openFile);
 
 	const toggleFolder = (id: string) =>
 		setCollapsed((c) =>
