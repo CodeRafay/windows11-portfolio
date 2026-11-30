@@ -47,3 +47,10 @@ textarea::-webkit-scrollbar-thumb {
 		background-color: #101014;
 	}
 }
+
+/* File Explorer search matches (CSS Custom Highlight API). Global because CSS
+   modules would rename the highlight. Registered in FileExplorer/search.ts. */
+::highlight(explorer-search) {
+	background-color: #8a6d00;
+	color: #fff;
+}

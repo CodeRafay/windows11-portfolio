@@ -2,7 +2,13 @@
 
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import type { ReactNode } from 'react';
+import {
+	type KeyboardEvent,
+	type ReactNode,
+	useEffect,
+	useRef,
+	useState,
+} from 'react';
 import {
 	LuArrowLeft,
 	LuArrowRight,
@@ -20,7 +26,6 @@ import {
 	LuPanelRight,
 	LuRotateCw,
 	LuScissors,
-	LuSearch,
 	LuShare,
 	LuSquare,
 	LuSquareSplitHorizontal,
@@ -34,6 +39,8 @@ import DraggableWindow from '../../utils/DraggableWindow/DraggableWindow';
 import AddressBar from './AddressBar';
 import CommandMenu, { type MenuEntry } from './CommandMenu';
 import styles from './FileExplorer.module.css';
+import { clearHighlight, filterItems } from './search';
+import SearchBox from './SearchBox';
 import Sidebar from './Sidebar';
 
 export type Column = { label: string; width: string; align?: 'right' };
@@ -152,16 +159,50 @@ function FileExplorer(props: Props) {
 	};
 	const parent = parentOf(explorerPath);
 
-	const itemCount = props.itemCount ?? (props.component ? undefined : 0);
+	// Search filters the folder in place. It belongs to this folder view: a
+	// new folder mounts a new FileExplorer, and a relaunch starts empty.
+	const [query, setQuery] = useState('');
+	const [matches, setMatches] = useState(0);
+	const content = useRef<HTMLDivElement>(null);
+	const searchInput = useRef<HTMLInputElement>(null);
+	const session = useWindowStore((s) => s.windows.fileExplorer.session);
+	const [searchSession, setSearchSession] = useState(session);
+	if (session !== searchSession) {
+		setSearchSession(session);
+		setQuery('');
+	}
+	const searching = query.trim() !== '';
+
+	// Re-runs when the folder's content changes too (Recycle Bin, Desktop).
+	useEffect(() => {
+		if (!content.current) return;
+		setMatches(filterItems(content.current, query));
+	}, [query, props.component]);
+	useEffect(() => clearHighlight, []);
+
+	const itemCount = searching
+		? matches
+		: (props.itemCount ?? (props.component ? undefined : 0));
+
+	// Windows' shortcuts for the search box.
+	const onKeyDown = (e: KeyboardEvent) => {
+		if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'e')) {
+			e.preventDefault();
+			searchInput.current?.focus();
+			searchInput.current?.select();
+		}
+	};
 
 	return (
 		<DraggableWindow
 			windowId="fileExplorer"
-			topTitle={props.folder}
+			topTitle={
+				searching ? `Search Results in ${props.folder}` : props.folder
+			}
 			topIcon={<Image src={iconSrc} alt="" width={16} height={16} />}
 			tabbed
 		>
-			<div className={styles.explorer}>
+			<div className={styles.explorer} onKeyDown={onKeyDown}>
 				<div className={styles.addressRow}>
 					<div className={styles.navButtons}>
 						<button
@@ -198,13 +239,12 @@ function FileExplorer(props: Props) {
 					</div>
 					{/* Remount on folder change so an open edit resets. */}
 					<AddressBar key={props.folder} folder={props.folder} />
-					<label className={styles.search}>
-						<input
-							placeholder={`Search ${props.folder}`}
-							aria-label={`Search ${props.folder}`}
-						/>
-						<LuSearch />
-					</label>
+					<SearchBox
+						folder={props.folder}
+						query={query}
+						onChange={setQuery}
+						inputRef={searchInput}
+					/>
 				</div>
 
 				<div className={styles.commandBar}>
@@ -290,10 +330,15 @@ function FileExplorer(props: Props) {
 								)}
 							</div>
 						)}
-						<div className={styles.child}>
+						<div className={styles.child} ref={content}>
 							{props.component || (
 								<p className={styles.emptyFolder}>
 									This folder is empty.
+								</p>
+							)}
+							{props.component && searching && !matches && (
+								<p className={styles.emptyFolder}>
+									No items match your search.
 								</p>
 							)}
 						</div>
