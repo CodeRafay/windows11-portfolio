@@ -1,142 +1,306 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useEffect, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import {
+	useRunAction,
+	useWindowActions,
+} from '../../../hooks/useWindowManager';
 import { GITHUB_USER } from '../../../lib/metadata';
 import { useWindowStore } from '../../../store/windows';
-import type { HistoryType } from '../../../types';
 import DraggableWindow from '../../utils/DraggableWindow/DraggableWindow';
+import { complete, execute } from './commands';
+import { displayPath, HOME, type Line, type Seg } from './fs';
 import styles from './Terminal.module.css';
 
-// Stable empty value so the callbacks below don't change every render.
-const NO_HISTORY: HistoryType[] = [];
+type Entry = {
+	id: number;
+	/** The prompt and what was typed; omitted for plain output. */
+	prompt?: { cwd: string; input: string };
+	lines: Line[];
+};
+
+type Screen = {
+	session: number;
+	entries: Entry[];
+	cwd: string;
+	prevCwd: string;
+};
+
+const WELCOME: Entry = {
+	id: 0,
+	lines: [
+		[
+			{ text: 'Type ', tone: 'muted' },
+			{ text: 'help', tone: 'accent', run: 'help' },
+			{ text: ' to see available commands.', tone: 'muted' },
+		],
+	],
+};
+
+const freshScreen = (session: number): Screen => ({
+	session,
+	entries: [WELCOME],
+	cwd: HOME,
+	prevCwd: HOME,
+});
+
+// ~/.bash_history: kept per browser, like a real shell. Storage can be
+// blocked, so a failure just means history isn't saved.
+const HISTORY_KEY = 'bash_history';
+const HISTORY_SIZE = 100;
+
+function readHistory(): string[] {
+	try {
+		const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]');
+		return Array.isArray(saved)
+			? saved.filter((s) => typeof s === 'string')
+			: [];
+	} catch {
+		return [];
+	}
+}
+
+function saveHistory(history: string[]) {
+	try {
+		localStorage.setItem(
+			HISTORY_KEY,
+			JSON.stringify(history.slice(-HISTORY_SIZE)),
+		);
+	} catch {
+		// History is a convenience; nothing to do.
+	}
+}
 
 function Terminal() {
-	// Keyed on the window session so a relaunched terminal starts empty.
+	// Keyed on the window session so a relaunched terminal starts fresh.
 	const session = useWindowStore((s) => s.windows.terminal.session);
-	const [saved, setSaved] = useState<{
-		session: number;
-		items: HistoryType[];
-	}>({ session, items: [] });
-	const history = saved.session === session ? saved.items : NO_HISTORY;
-	const setHistory = useCallback(
-		(items: HistoryType[]) => setSaved({ session, items }),
-		[session],
-	);
+	const focused = useWindowStore((s) => s.focused === 'terminal');
+	const [screen, setScreen] = useState(() => freshScreen(session));
+	if (screen.session !== session) setScreen(freshScreen(session));
+	const { entries, cwd, prevCwd } = screen;
 
-	const executeCommand = useCallback(
-		(input: string) => {
-			const command = input.split(' ')[0];
+	const [input, setInput] = useState('');
+	const runAction = useRunAction();
+	const { closeWindow } = useWindowActions();
 
-			switch (command) {
-				case 'help':
-					setHistory([
-						...history,
-						{
-							input: input,
-							response: `help: Display this help message<br/>clear: Clear the terminal screen<br/>ls: List the files in the current directory<br/>echo: Displays text/string that are passed as an argument<br/>whoami: Display the name of the current user`,
-						},
-					]);
-					break;
-				case 'clear':
-					setHistory([]);
-					break;
-				case 'whoami':
-					setHistory([
-						...history,
-						{
-							input: input,
-							response: GITHUB_USER,
-						},
-					]);
-					break;
-				case 'ls':
-					setHistory([
-						...history,
+	const inputRef = useRef<HTMLInputElement>(null);
+	const scrollRef = useRef<HTMLDivElement>(null);
+	const nextId = useRef(1);
+	// Loaded on first use, never during render, so SSR output is unaffected.
+	const history = useRef<string[] | null>(null);
+	// Where ↑/↓ is in the history, and the line typed before browsing.
+	const browsing = useRef<{ index: number; draft: string } | null>(null);
+	// The line at the last Tab that had several matches; a second Tab lists them.
+	const lastTab = useRef<string | null>(null);
 
-						{
-							input: input,
-							response: `hello.txt`,
-						},
-					]);
-					break;
-				case 'echo':
-					setHistory([
-						...history,
-						{
-							input: input,
-							response: `${input.replace('echo ', '')}`,
-						},
-					]);
-					break;
-				case '':
-					setHistory([
-						...history,
-						{
-							input: input,
-							response: null,
-						},
-					]);
-					break;
-				default:
-					setHistory([
-						...history,
-						{
-							input: input,
-							response: `bash: ${input}: command not found`,
-						},
-					]);
-					break;
+	const getHistory = () => (history.current ??= readHistory());
+
+	const append = (entry: Omit<Entry, 'id'>) => {
+		const id = nextId.current++;
+		setScreen((s) => ({ ...s, entries: [...s.entries, { ...entry, id }] }));
+	};
+
+	const run = (raw: string) => {
+		const past = getHistory();
+		let line = raw;
+		const echo: Line[] = [];
+		// Bash's !!: the previous command, echoed once expanded.
+		if (line.includes('!!')) {
+			const last = past.at(-1);
+			if (!last) {
+				append({
+					prompt: { cwd, input: raw },
+					lines: [
+						[{ text: 'bash: !!: event not found', tone: 'error' }],
+					],
+				});
+				return;
 			}
-		},
-		[history, setHistory],
-	);
+			line = line.replaceAll('!!', last);
+			echo.push([{ text: line }]);
+		}
+		if (line.trim() && past.at(-1) !== line) {
+			past.push(line);
+			saveHistory(past);
+		}
+
+		const result = execute(line, {
+			cwd,
+			prevCwd,
+			history: past,
+			startedAt: performance.timeOrigin,
+		});
+		if (result.clearHistory) {
+			past.length = 0;
+			saveHistory(past);
+		}
+
+		const id = nextId.current++;
+		setScreen((s) => ({
+			...s,
+			cwd: result.cwd ?? s.cwd,
+			prevCwd: result.prevCwd ?? s.prevCwd,
+			entries: result.clear
+				? result.lines.length
+					? [{ id, lines: result.lines }]
+					: []
+				: [
+						...s.entries,
+						{
+							id,
+							prompt: { cwd: s.cwd, input: raw },
+							lines: [...echo, ...result.lines],
+						},
+					],
+		}));
+		if (result.action) runAction(result.action);
+		if (result.close) closeWindow('terminal');
+	};
+
+	const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+		const el = e.currentTarget;
+		const key = e.key.toLowerCase();
+		if (e.key !== 'Tab') lastTab.current = null;
+
+		if (e.key === 'Enter') {
+			e.preventDefault();
+			browsing.current = null;
+			run(input);
+			setInput('');
+		} else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+			e.preventDefault();
+			const past = getHistory();
+			if (!past.length) return;
+			const from = browsing.current ?? {
+				index: past.length,
+				draft: input,
+			};
+			const index = Math.min(
+				Math.max(from.index + (e.key === 'ArrowUp' ? -1 : 1), 0),
+				past.length,
+			);
+			browsing.current = { ...from, index };
+			setInput(index === past.length ? from.draft : past[index]);
+		} else if (e.key === 'Tab') {
+			e.preventDefault();
+			const { line, options } = complete(input, cwd);
+			if (line !== input) {
+				setInput(line);
+				lastTab.current = null;
+			} else if (options.length && lastTab.current === input) {
+				append({
+					prompt: { cwd, input },
+					lines: [[{ text: options.join('  ') }]],
+				});
+				lastTab.current = null;
+			} else {
+				lastTab.current = input;
+			}
+		} else if (e.ctrlKey && key === 'c') {
+			// Copy wins when text is selected, as in Windows Terminal.
+			if (
+				el.selectionStart !== el.selectionEnd ||
+				window.getSelection()?.toString()
+			) {
+				return;
+			}
+			e.preventDefault();
+			append({ prompt: { cwd, input: `${input}^C` }, lines: [] });
+			setInput('');
+			browsing.current = null;
+		} else if (e.ctrlKey && key === 'l') {
+			e.preventDefault();
+			setScreen((s) => ({ ...s, entries: [] }));
+		} else if (e.ctrlKey && key === 'u') {
+			e.preventDefault();
+			setInput(input.slice(el.selectionStart ?? 0));
+		}
+	};
+
+	const focusInput = () => inputRef.current?.focus({ preventScroll: true });
+
+	// Typing while the terminal window is focused goes to the prompt.
+	useEffect(() => {
+		const onKey = (e: globalThis.KeyboardEvent) => {
+			const { focused, windows } = useWindowStore.getState();
+			if (focused !== 'terminal' || windows.terminal.minimized) return;
+			if (e.ctrlKey || e.metaKey || e.altKey) return;
+			const target = e.target as HTMLElement;
+			if (target.closest('input, textarea, [contenteditable="true"]')) {
+				return;
+			}
+			inputRef.current?.focus({ preventScroll: true });
+		};
+		document.addEventListener('keydown', onKey);
+		return () => document.removeEventListener('keydown', onKey);
+	}, []);
 
 	useEffect(() => {
-		// These listeners are on the whole document, and other windows are
-		// open alongside the terminal, so only act while it has focus.
-		const isActive = () => {
-			const { focused, windows } = useWindowStore.getState();
-			return focused === 'terminal' && !windows.terminal.minimized;
-		};
+		if (focused) inputRef.current?.focus({ preventScroll: true });
+	}, [focused]);
 
-		const handleFocus = () => {
-			if (!isActive()) return;
-			const terminal = document.getElementsByClassName(
-				'prompt',
-			)[0] as HTMLInputElement;
-			terminal?.focus();
-			terminal?.scrollIntoView();
-		};
+	// Keep the prompt in view as output grows.
+	useEffect(() => {
+		const el = scrollRef.current;
+		if (el) el.scrollTop = el.scrollHeight;
+	}, [entries]);
 
-		const handleKeyUp = async (e: KeyboardEvent) => {
-			const target = e.target as HTMLInputElement;
-			if (e.key == 'Enter' && target.classList.contains('prompt')) {
-				let input = target.value;
+	const segment = (seg: Seg, i: number) => {
+		const tone = seg.tone ? styles[seg.tone] : '';
+		if (seg.href) {
+			const external = /^https?:/.test(seg.href);
+			return (
+				<a
+					key={i}
+					href={seg.href}
+					className={`${styles.href} ${tone}`}
+					{...(external && {
+						target: '_blank',
+						rel: 'noopener noreferrer',
+					})}
+				>
+					{seg.text}
+				</a>
+			);
+		}
+		if (seg.run) {
+			const command = seg.run;
+			return (
+				<button
+					key={i}
+					type="button"
+					className={`${styles.run} ${tone}`}
+					onClick={() => {
+						run(command);
+						focusInput();
+					}}
+					title={`Run '${command}'`}
+				>
+					{seg.text}
+				</button>
+			);
+		}
+		return (
+			<span key={i} className={tone}>
+				{seg.text}
+			</span>
+		);
+	};
 
-				await executeCommand(input);
-
-				target.value = '';
-			}
-		};
-
-		document.addEventListener('keydown', handleFocus);
-		document.addEventListener('click', handleFocus);
-		document.addEventListener('keyup', handleKeyUp);
-
-		return () => {
-			document.removeEventListener('keydown', handleFocus);
-			document.removeEventListener('keyup', handleKeyUp);
-			document.removeEventListener('click', handleFocus);
-		};
-	}, [executeCommand, history]);
+	const prompt = (dir: string) => (
+		<p className={styles.terminalTitle}>
+			{GITHUB_USER}@PC <span>MINGW64</span>{' '}
+			<span>{displayPath(dir)}</span>
+		</p>
+	);
 
 	return (
 		<DraggableWindow
 			windowId="terminal"
 			tabbed
 			tabMenu
-			topTitle={`MINGW64:/c/Users/${GITHUB_USER}`}
+			topTitle={`MINGW64:${cwd}`}
 			topIcon={
 				<Image
 					src={`/icons/terminal/terminal.png`}
@@ -146,28 +310,58 @@ function Terminal() {
 				/>
 			}
 		>
-			<div className={`${styles.main} terminal`}>
-				{history.map((item, index) => (
+			<div
+				className={`${styles.main} terminal`}
+				ref={scrollRef}
+				// Click anywhere to type, unless the click selected some text.
+				onMouseUp={() => {
+					if (!window.getSelection()?.toString()) focusInput();
+				}}
+			>
+				{entries.map((entry) => (
 					<div
-						key={`${item.input}${index}`}
-						className={styles.historyItem}
+						key={entry.id}
+						className={
+							entry.prompt ? styles.historyItem : styles.output
+						}
 					>
-						<p className={styles.terminalTitle}>
-							{GITHUB_USER}@PC <span>MINGW64</span> <span>~</span>
-						</p>
-						<p>$ {item.input}</p>
-						{item.response?.split('<br/>')?.map((text, index) => (
-							<p key={index}>{text}</p>
+						{entry.prompt && (
+							<>
+								{prompt(entry.prompt.cwd)}
+								<p className={styles.line}>
+									$ {entry.prompt.input}
+								</p>
+							</>
+						)}
+						{entry.lines.map((line, i) => (
+							<p key={i} className={styles.line}>
+								{line.some((seg) => seg.text)
+									? line.map(segment)
+									: ' '}
+							</p>
 						))}
 					</div>
 				))}
 				<div className={styles.historyItem}>
-					<p className={styles.terminalTitle}>
-						{GITHUB_USER}@PC <span>MINGW64</span> <span>~</span>
-					</p>
-					<div className={`${styles.promt}`}>
+					{prompt(cwd)}
+					<div className={styles.promt}>
 						<p>$</p>
-						<input type="text" className="prompt" />
+						<input
+							ref={inputRef}
+							type="text"
+							className="prompt"
+							value={input}
+							onChange={(e) => {
+								setInput(e.target.value);
+								browsing.current = null;
+							}}
+							onKeyDown={onKeyDown}
+							aria-label="Terminal command"
+							autoComplete="off"
+							autoCapitalize="off"
+							autoCorrect="off"
+							spellCheck={false}
+						/>
 					</div>
 				</div>
 			</div>

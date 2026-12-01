@@ -14,11 +14,20 @@
 	height: calc(100% - var(--titlebar-height));
 	padding: 10px;
 	font-weight: 600;
-	font-family: 'Lucida Console', sans-serif;
+	font-family: 'Lucida Console', Consolas, 'Courier New', monospace;
+}
+
+/* globals.css sets the font and user-select on every element (*), so
+   children must opt back in: monospace for aligned columns, and selectable
+   output so it can be copied like in a real terminal. */
+.main * {
+	font-family: inherit;
+	user-select: text;
 }
 
 .main p {
 	font-size: 0.9rem;
+	line-height: 1.45;
 }
 
 .terminalTitle {
@@ -57,9 +66,79 @@
 	padding-bottom: 10px;
 }
 
+.output {
+	padding-bottom: 4px;
+}
+
+/* Output keeps its spacing so columns built from spaces line up. */
+.line {
+	color: #e6e6e6;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+/* Colours follow Git Bash's defaults. */
+.dir {
+	color: #6ea8ff;
+}
+
+.link {
+	color: #3fd0d0;
+}
+
+.error {
+	color: #ff7b72;
+}
+
+.muted {
+	color: #9a9a9a;
+}
+
+.accent {
+	color: #4cc2ff;
+}
+
+.green {
+	color: rgb(64 200 64);
+}
+
+.yellow {
+	color: rgb(220 200 0);
+}
+
+.match {
+	color: #f55;
+	font-weight: 700;
+}
+
+.href {
+	color: #4cc2ff;
+	text-decoration: underline;
+}
+
+.run {
+	padding: 0;
+	border: none;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-decoration: underline dotted;
+	cursor: pointer;
+	text-underline-offset: 3px;
+}
+
+.href:hover,
+.run:hover {
+	filter: brightness(1.2);
+	text-decoration-style: solid;
+}
+
 .background {
 	height: calc(100% - var(--titlebar-height));
 	border-radius: 0 0 8px 8px;
+	background-color: rgb(12 12 12 / 85%);
 	background-image: url('/images/darknoice.png');
-	opacity: 0.9;
+
+	/* Acrylic like Windows Terminal: windows behind blur, not show through. */
+	backdrop-filter: blur(24px);
 }

@@ -13,10 +13,7 @@ import {
 import { AiOutlinePoweroff } from 'react-icons/ai';
 import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
 import { VscFolderOpened, VscLinkExternal, VscSearch } from 'react-icons/vsc';
-import {
-	useOpenRoute,
-	useWindowActions,
-} from '../../../hooks/useWindowManager';
+import { useOpenRoute, useRunAction } from '../../../hooks/useWindowManager';
 import {
 	APPS_A_TO_Z,
 	PINNED,
@@ -26,7 +23,6 @@ import {
 	type StartItem,
 } from '../../../lib/startMenu';
 import { setVisitor, useVisitor } from '../../../store/visitor';
-import { useWindowStore } from '../../../store/windows';
 import styles from './WindowsMenu.module.css';
 
 type Props = {
@@ -91,9 +87,8 @@ function WindowsMenu({ winMenu, handleWinMenu }: Props) {
 	const input = useRef<HTMLInputElement>(null);
 	const visitor = useVisitor();
 	const user = visitor && visitor !== 'guest' ? visitor : null;
-	const { launch } = useWindowActions();
+	const runAction = useRunAction();
 	const openRoute = useOpenRoute();
-	const setPendingItem = useWindowStore((s) => s.setPendingItem);
 
 	const [query, setQuery] = useState('');
 	const [view, setView] = useState<View>('home');
@@ -150,14 +145,7 @@ function WindowsMenu({ winMenu, handleWinMenu }: Props) {
 	}, [winMenu]);
 
 	const open = (item: StartItem) => {
-		const { action } = item;
-		if (action.kind === 'window') launch(action.id);
-		else if (action.kind === 'route') openRoute(action.href);
-		else if (action.kind === 'url') openExternal(action.href);
-		else {
-			setPendingItem({ windowId: action.windowId, id: action.id });
-			openRoute(action.href);
-		}
+		runAction(item.action);
 		handleWinMenu();
 	};
 

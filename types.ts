@@ -16,11 +16,6 @@ export type PictureType = MediaType & { url: string };
 
 export type VideoType = MediaType & { thumbnail: string };
 
-export type HistoryType = {
-	input: string;
-	response: string | null;
-};
-
 export type ProjectType = {
 	fork: boolean;
 	full_name: string;

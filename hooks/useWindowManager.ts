@@ -8,6 +8,7 @@ import {
 	useEffectEvent,
 	useMemo,
 } from 'react';
+import type { StartAction } from '../lib/startMenu';
 import { WINDOWS, windowForPath, type WindowId } from '../lib/windows';
 import { useWindowStore } from '../store/windows';
 
@@ -48,6 +49,31 @@ export function usePendingItem(
 		onItem(id);
 		useWindowStore.getState().setPendingItem(null);
 	}, [id]);
+}
+
+/**
+ * Runs a Start menu or terminal action: launch an app, open a route or an
+ * external URL, or open a window on one item (a project, an event).
+ */
+export function useRunAction() {
+	const { launch } = useWindowActions();
+	const openRoute = useOpenRoute();
+	return useCallback(
+		(action: StartAction) => {
+			if (action.kind === 'window') launch(action.id);
+			else if (action.kind === 'route') openRoute(action.href);
+			else if (action.kind === 'url')
+				window.open(action.href, '_blank', 'noopener,noreferrer');
+			else {
+				useWindowStore.getState().setPendingItem({
+					windowId: action.windowId,
+					id: action.id,
+				});
+				openRoute(action.href);
+			}
+		},
+		[launch, openRoute],
+	);
 }
 
 /** Opens and focuses the window for a route the URL already points at. */
