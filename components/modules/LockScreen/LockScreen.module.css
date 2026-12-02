@@ -4,7 +4,7 @@
 	z-index: 1000;
 	overflow: hidden;
 	background-color: #000;
-	background-image: url('/images/wallpaper.webp');
+	background-image: var(--wallpaper, url('/wallpapers/bloom.svg'));
 	background-position: center;
 	background-size: cover;
 	color: #fff;
@@ -154,4 +154,39 @@
 
 .guest:hover {
 	background-color: rgb(255 255 255 / 18%);
+}
+
+.login {
+	margin-top: 4px;
+	color: rgb(255 255 255 / 70%);
+	font-size: 0.85rem;
+}
+
+.primary {
+	min-width: 160px;
+	margin-top: 24px;
+	padding: 9px 24px;
+	border: none;
+	border-radius: 6px;
+	background-color: #60cdff;
+	color: #000;
+	font: inherit;
+	font-weight: 600;
+	font-size: 0.9rem;
+	cursor: pointer;
+}
+
+.primary:hover {
+	background-color: #7dd6ff;
+}
+
+.switch {
+	display: flex;
+	gap: 10px;
+}
+
+/* The boot script marks a tab that is already unlocked (or a bot) before
+   paint, so the server-rendered lock never flashes for them. */
+:global(html[data-unlocked]) .screen {
+	display: none;
 }

@@ -5,6 +5,10 @@
 		"selector-class-pattern": "^[a-z][a-zA-Z0-9]+$",
 		"keyframes-name-pattern": "^[a-z][a-zA-Z0-9]+$",
 		"no-descending-specificity": null,
+		"selector-pseudo-class-no-unknown": [
+			true,
+			{ "ignorePseudoClasses": ["global"] }
+		],
 		"order/order": [
 			[
 				"dollar-variables",

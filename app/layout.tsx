@@ -2,6 +2,7 @@ import { GoogleAnalytics } from '@next/third-parties/google';
 import type { Metadata, Viewport } from 'next';
 import { Open_Sans } from 'next/font/google';
 import Layout from '../components/layouts/Layout/Layout';
+import { BOT_UA, REMEMBER_KEY, SESSION_KEY } from '../lib/lock';
 import { EVENTS } from '../lib/experience';
 import {
 	LINKS,
@@ -98,9 +99,14 @@ const jsonLd = {
 };
 
 export const viewport: Viewport = {
-	// Matches the favicon tile (app/icon.png).
-	themeColor: '#005fb8',
+	// Matches the favicon tile (app/icon.svg).
+	themeColor: '#1b1a17',
 };
+
+// Runs before first paint. Marks a tab that is already unlocked, or a bot, so
+// the server-rendered lock screen never flashes for them (LockScreen.module.css
+// hides it under html[data-unlocked]; store/visitor.ts has the same rules).
+const BOOT_SCRIPT = `try{var d=document.documentElement,s=sessionStorage.getItem(${JSON.stringify(SESSION_KEY)});if(${BOT_UA}.test(navigator.userAgent)||s==='guest'||(s==='user'&&localStorage.getItem(${JSON.stringify(REMEMBER_KEY)})))d.dataset.unlocked=''}catch(e){}`;
 
 // Each app is a parallel-route slot so its window stays mounted while another
 // app's route is active (see components/layouts/Layout).
@@ -122,7 +128,11 @@ export default function RootLayout({
 	mail: React.ReactNode;
 }) {
 	return (
-		<html lang="en" className={openSans.variable}>
+		// The boot script adds attributes to <html> before React hydrates.
+		<html lang="en" className={openSans.variable} suppressHydrationWarning>
+			<head>
+				<script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+			</head>
 			<body>
 				<script
 					type="application/ld+json"

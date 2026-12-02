@@ -75,8 +75,11 @@ function Icons() {
 	const viewport = useViewport();
 
 	// The desktop store persists to sessionStorage, which only exists here.
+	// With storage blocked, zustand attaches no persist API: just show the
+	// default desktop rather than throwing and taking the page down.
 	useEffect(() => {
-		void useDesktopStore.persist.rehydrate();
+		if (useDesktopStore.persist) void useDesktopStore.persist.rehydrate();
+		else useDesktopStore.setState({ hydrated: true });
 	}, []);
 
 	// Default order (before any icon is moved): the shortcuts, then the

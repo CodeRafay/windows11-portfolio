@@ -22,7 +22,7 @@ import {
 	webSearchUrl,
 	type StartItem,
 } from '../../../lib/startMenu';
-import { setVisitor, useVisitor } from '../../../store/visitor';
+import { lock, useVisitor } from '../../../store/visitor';
 import styles from './WindowsMenu.module.css';
 
 type Props = {
@@ -456,7 +456,7 @@ function WindowsMenu({ winMenu, handleWinMenu }: Props) {
 						aria-label="Sign out"
 						onClick={() => {
 							handleWinMenu();
-							setVisitor(null);
+							lock();
 						}}
 					>
 						<AiOutlinePoweroff />

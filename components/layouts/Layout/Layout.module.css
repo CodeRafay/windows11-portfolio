@@ -1,6 +1,6 @@
 .container {
 	height: calc(100vh - 50px);
-	background-image: url('/images/wallpaper.webp');
+	background-image: var(--wallpaper, url('/wallpapers/bloom.svg'));
 	background-position: center;
 	background-size: cover;
 }

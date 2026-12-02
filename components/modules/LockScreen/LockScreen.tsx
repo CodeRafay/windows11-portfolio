@@ -6,7 +6,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { VscArrowRight } from 'react-icons/vsc';
 import { useMinute } from '../../../hooks/useMinute';
 import {
-	setVisitor,
+	signIn,
+	useRememberedVisitor,
 	useVisitor,
 	type GitHubVisitor,
 } from '../../../store/visitor';
@@ -25,7 +26,71 @@ const formatTime = (d: Date) =>
 		.join('')
 		.trim();
 
+/** Windows' sign-in for the last user: one click, or switch to another. */
+function Account({
+	user,
+	onOtherUser,
+}: {
+	user: GitHubVisitor;
+	onOtherUser: () => void;
+}) {
+	return (
+		<motion.div
+			className={styles.signIn}
+			initial={{ opacity: 0 }}
+			animate={{ opacity: 1 }}
+		>
+			<Image
+				className={styles.avatar}
+				src={user.avatar}
+				alt=""
+				width={176}
+				height={176}
+				unoptimized
+				priority
+			/>
+			<h1 className={styles.name}>{user.name}</h1>
+			<p className={styles.login}>github.com/{user.login}</p>
+			<button
+				type="button"
+				className={styles.primary}
+				onClick={() => signIn(user)}
+				autoFocus
+			>
+				Sign in
+			</button>
+			<div className={styles.switch}>
+				<button
+					type="button"
+					className={styles.guest}
+					onClick={onOtherUser}
+				>
+					Other user
+				</button>
+				<button
+					type="button"
+					className={styles.guest}
+					onClick={() => signIn('guest')}
+				>
+					Continue as guest
+				</button>
+			</div>
+		</motion.div>
+	);
+}
+
 function SignIn() {
+	const remembered = useRememberedVisitor();
+	const [otherUser, setOtherUser] = useState(false);
+	if (remembered && !otherUser) {
+		return (
+			<Account user={remembered} onOtherUser={() => setOtherUser(true)} />
+		);
+	}
+	return <UsernameForm />;
+}
+
+function UsernameForm() {
 	const [username, setUsername] = useState('');
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState('');
@@ -66,7 +131,7 @@ function SignIn() {
 				};
 				setFound(visitor);
 				// A beat to show the welcome before the screen slides away.
-				setTimeout(() => setVisitor(visitor), 900);
+				setTimeout(() => signIn(visitor), 900);
 			})
 			.catch((err: Error) => {
 				setLoading(false);
@@ -129,7 +194,7 @@ function SignIn() {
 					<button
 						type="button"
 						className={styles.guest}
-						onClick={() => setVisitor('guest')}
+						onClick={() => signIn('guest')}
 					>
 						Continue as guest
 					</button>
@@ -145,7 +210,14 @@ function Lock({ ready }: { ready: boolean }) {
 
 	useEffect(() => {
 		if (!ready || stage !== 'lock') return;
-		const onKey = () => setStage('signin');
+		const onKey = (e: KeyboardEvent) => {
+			// Leave browser shortcuts (Ctrl+R, Alt+Tab...) alone.
+			if (e.ctrlKey || e.metaKey || e.altKey) return;
+			// The key only reveals sign-in. Cancelling it stops the same Enter
+			// from also pressing the focused "Sign in" button that appears.
+			e.preventDefault();
+			setStage('signin');
+		};
 		document.addEventListener('keydown', onKey);
 		return () => document.removeEventListener('keydown', onKey);
 	}, [ready, stage]);
@@ -183,6 +255,13 @@ function LockScreen() {
 	const visitor = useVisitor();
 	// undefined: not read yet (server/hydration); null: nobody signed in.
 	const locked = visitor === undefined || visitor === null;
+
+	// The boot script in app/layout.tsx hides the lock before paint when this
+	// tab is already unlocked. Once the store says locked (signed out, or the
+	// saved state turned out invalid), the lock must be visible again.
+	useEffect(() => {
+		if (visitor === null) delete document.documentElement.dataset.unlocked;
+	}, [visitor]);
 
 	return (
 		<AnimatePresence>
