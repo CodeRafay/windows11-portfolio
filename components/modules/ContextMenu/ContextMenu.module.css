@@ -1,0 +1,62 @@
+/* Above windows (max 900), dragging windows (997) and the taskbar (998);
+   below the lock screen (1000). */
+.menu {
+	position: fixed;
+	z-index: 999;
+	min-width: 220px;
+	padding: 4px;
+	border: 1px solid rgb(255 255 255 / 10%);
+	border-radius: 8px;
+	background-color: rgb(44 44 44 / 92%);
+	color: #fff;
+	box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+	font-size: 0.8rem;
+	transform-origin: top left;
+	backdrop-filter: blur(30px);
+}
+
+.item {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	width: 100%;
+	height: 32px;
+	padding: 0 12px;
+	border: none;
+	border-radius: 4px;
+	background: none;
+	color: inherit;
+	outline: none;
+	font: inherit;
+	text-align: left;
+	white-space: nowrap;
+	cursor: default;
+}
+
+.item:hover:not([aria-disabled='true']),
+.item:focus-visible {
+	background-color: rgb(255 255 255 / 8%);
+}
+
+.item[aria-disabled='true'] {
+	color: rgb(255 255 255 / 40%);
+}
+
+.bold {
+	font-weight: 600;
+}
+
+.icon {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 16px;
+	font-size: 16px;
+}
+
+.separator {
+	height: 1px;
+	margin: 4px 0;
+	background-color: rgb(255 255 255 / 10%);
+}

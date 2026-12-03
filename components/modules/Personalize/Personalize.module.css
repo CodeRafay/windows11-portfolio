@@ -1,0 +1,115 @@
+/* Above windows and the taskbar (998), below the lock screen (1000). */
+.backdrop {
+	position: fixed;
+	z-index: 999;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background-color: rgb(0 0 0 / 35%);
+	inset: 0;
+}
+
+.panel {
+	display: flex;
+	flex-direction: column;
+	overflow-y: auto;
+	width: min(760px, calc(100vw - 32px));
+	max-height: calc(100vh - 90px);
+	padding: 20px 24px 24px;
+	border: 1px solid rgb(255 255 255 / 10%);
+	border-radius: 10px;
+	background-color: rgb(32 32 32 / 95%);
+	color: #fff;
+	box-shadow: 0 16px 48px rgb(0 0 0 / 55%);
+	backdrop-filter: blur(30px);
+}
+
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.header h2 {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	font-weight: 600;
+	font-size: 1.15rem;
+}
+
+.header h2 svg {
+	color: rgb(255 255 255 / 55%);
+	font-size: 1rem;
+}
+
+.close {
+	display: flex;
+	padding: 6px;
+	border: none;
+	border-radius: 4px;
+	background: none;
+	color: inherit;
+	font-size: 1.1rem;
+	cursor: pointer;
+}
+
+.close:hover {
+	background-color: rgb(255 255 255 / 10%);
+}
+
+.preview {
+	width: 100%;
+	max-height: 300px;
+	margin-top: 16px;
+	border-radius: 8px;
+	background-position: center;
+	background-size: cover;
+	aspect-ratio: 16 / 9;
+}
+
+.label {
+	margin: 18px 0 10px;
+	font-size: 0.85rem;
+}
+
+.grid {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 12px;
+}
+
+.tile {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 4px;
+	border: 2px solid transparent;
+	border-radius: 8px;
+	background: none;
+	color: rgb(255 255 255 / 80%);
+	outline: none;
+	font: inherit;
+	font-size: 0.75rem;
+	cursor: pointer;
+}
+
+.tile img {
+	object-fit: cover;
+	width: 100%;
+	border-radius: 5px;
+	aspect-ratio: 16 / 9;
+}
+
+.tile:hover {
+	background-color: rgb(255 255 255 / 6%);
+}
+
+.tile:focus-visible {
+	border-color: rgb(255 255 255 / 60%);
+}
+
+.tile[aria-pressed='true'] {
+	border-color: #60cdff;
+	color: #fff;
+}

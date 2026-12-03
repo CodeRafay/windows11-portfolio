@@ -4,6 +4,10 @@ import Image from 'next/image';
 import { type MouseEvent, useEffect, useState } from 'react';
 import { BsTrash } from 'react-icons/bs';
 import { MdRestore } from 'react-icons/md';
+import {
+	menuPoint,
+	useContextMenu,
+} from '../../../../components/modules/ContextMenu/ContextMenu';
 import ConfirmDialog from '../../../../components/windows/ConfirmDialog/ConfirmDialog';
 import FileExplorer, {
 	type Column,
@@ -55,6 +59,7 @@ function RecycleBin() {
 	const explorer = useWindowStore((s) => s.windows.fileExplorer);
 
 	const [selected, setSelected] = useState<string[]>([]);
+	const menu = useContextMenu();
 	// Items waiting on the "permanently delete?" confirmation. The dialog
 	// belongs to the Explorer window: it hides while the window is minimized
 	// and is dropped when the window closes (keyed on its session).
@@ -112,6 +117,32 @@ function RecycleBin() {
 	const handleRestore = (ids: string[]) => {
 		restore(ids);
 		setSelected([]);
+	};
+
+	// Right-click a row: select it (unless it's already in the selection),
+	// then Restore or Delete everything selected, like Windows.
+	const handleRowMenu = (e: MouseEvent, id: string) => {
+		if (e.shiftKey) return;
+		e.preventDefault();
+		const ids = selection.includes(id) ? selection : [id];
+		setSelected(ids);
+		menu.open({
+			...menuPoint(e, e.currentTarget),
+			items: [
+				{
+					label: 'Restore',
+					icon: <MdRestore />,
+					onSelect: () => handleRestore(ids),
+					bold: true,
+				},
+				'separator',
+				{
+					label: 'Delete',
+					icon: <BsTrash />,
+					onSelect: () => confirmDelete(ids),
+				},
+			],
+		});
 	};
 
 	const handleConfirm = () => {
@@ -183,6 +214,7 @@ function RecycleBin() {
 						selection.includes(entry.id) ? styles.selected : ''
 					}`}
 					onClick={(e) => handleRowClick(e, entry.id)}
+					onContextMenu={(e) => handleRowMenu(e, entry.id)}
 					aria-selected={selection.includes(entry.id)}
 					role="option"
 				>
@@ -220,12 +252,21 @@ function RecycleBin() {
 				topNav={entries.length > 0}
 				columns={COLUMNS}
 				toolbarActions={toolbarActions}
+				backgroundMenu={[
+					{
+						label: 'Empty Recycle Bin',
+						icon: <BsTrash />,
+						onSelect: () => confirmDelete(allIds),
+						disabled: !entries.length,
+					},
+				]}
 				readOnly
 				itemCount={entries.length}
 				// Falsy lets FileExplorer render "This folder is empty."
 				component={entries.length ? content : undefined}
 			/>
 			{dialog()}
+			{menu.element}
 		</>
 	);
 }

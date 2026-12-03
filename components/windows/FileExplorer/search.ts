@@ -4,7 +4,7 @@ import media from '../../../styles/utils/MediaGrid.module.css';
 
 // Every folder page renders its items with one of these, name in the first <p>,
 // so the explorer can filter any folder without the pages knowing about search.
-const ITEMS = [list.listItem, grid.item, media.mediaItem]
+export const ITEMS = [list.listItem, grid.item, media.mediaItem]
 	.map((c) => `.${c}`)
 	.join(', ');
 

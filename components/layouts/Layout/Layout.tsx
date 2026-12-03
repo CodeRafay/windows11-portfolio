@@ -5,6 +5,7 @@ import { MobileFallback } from '../../mobile/MobileView';
 import Footer from '../../modules/Footer/Footer';
 import Icons from '../../modules/Icons/Icons';
 import LockScreen from '../../modules/LockScreen/LockScreen';
+import Personalize from '../../modules/Personalize/Personalize';
 import Widget from '../../modules/Widget/Widget';
 import MediaPlayer from '../../windows/MediaPlayer/MediaPlayer';
 import styles from './Layout.module.css';
@@ -55,6 +56,7 @@ function Layout({
 			</div>
 			<div className={styles.desktopOnly}>
 				<Footer />
+				<Personalize />
 				<LockScreen />
 			</div>
 		</>

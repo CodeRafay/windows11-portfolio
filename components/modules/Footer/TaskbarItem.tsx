@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 import { WINDOWS, type WindowId } from '../../../lib/windows';
 import { useWindowStore } from '../../../store/windows';
 import styles from './Footer.module.css';
@@ -11,6 +12,7 @@ type Props = {
 	/** Set for apps backed by a real window; omitted for link shortcuts. */
 	windowId?: WindowId;
 	onClick: () => void;
+	onContextMenu?: (e: ReactMouseEvent) => void;
 };
 
 /**
@@ -18,7 +20,7 @@ type Props = {
  * while the app is open (or minimized), a longer accent line plus a
  * highlighted background while its window has focus.
  */
-function TaskbarItem({ name, icon, windowId, onClick }: Props) {
+function TaskbarItem({ name, icon, windowId, onClick, onContextMenu }: Props) {
 	const running = useWindowStore((s) =>
 		windowId ? s.windows[windowId].open : false,
 	);
@@ -45,6 +47,7 @@ function TaskbarItem({ name, icon, windowId, onClick }: Props) {
 			type="button"
 			className={`${styles.taskbarItem} ${state}`}
 			onClick={onClick}
+			onContextMenu={onContextMenu}
 			aria-label={tooltip}
 			aria-pressed={windowId ? focused : undefined}
 			// DraggableWindow aims its minimize animation at this button.

@@ -10,10 +10,26 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import { LuArrowRight } from 'react-icons/lu';
+import { useRouter } from 'next/navigation';
+import {
+	LuArrowRight,
+	LuFolderOpen,
+	LuImage,
+	LuLayoutGrid,
+	LuPaintbrush,
+	LuRotateCw,
+	LuSquareTerminal,
+	LuTrash2,
+} from 'react-icons/lu';
 import Selecto from 'react-selecto';
 import { useViewport } from '../../../hooks/useViewport';
-import { useOpenRoute } from '../../../hooks/useWindowManager';
+import {
+	useOpenInTerminal,
+	useOpenRoute,
+} from '../../../hooks/useWindowManager';
+import { nextWallpaper, openPersonalize } from '../../../store/wallpaper';
+import ConfirmDialog from '../../windows/ConfirmDialog/ConfirmDialog';
+import { menuPoint, useContextMenu } from '../ContextMenu/ContextMenu';
 import { RECYCLE_BIN_PATH, recycleBinIcon } from '../../../lib/desktop';
 import {
 	CELL_HEIGHT,
@@ -72,7 +88,15 @@ function Icons() {
 	const recycle = useDesktopStore((s) => s.recycle);
 	const setPositions = useDesktopStore((s) => s.setPositions);
 	const openRoute = useOpenRoute();
+	const openInTerminal = useOpenInTerminal();
 	const viewport = useViewport();
+	const router = useRouter();
+	const menu = useContextMenu();
+	const recycled = useDesktopStore((s) => s.recycled);
+	const purge = useDesktopStore((s) => s.purge);
+	const resetPositions = useDesktopStore((s) => s.resetPositions);
+	// "Empty Recycle Bin" from the bin's icon menu, waiting on confirmation.
+	const [confirmEmpty, setConfirmEmpty] = useState(false);
 
 	// The desktop store persists to sessionStorage, which only exists here.
 	// With storage blocked, zustand attaches no persist API: just show the
@@ -138,6 +162,121 @@ function Icons() {
 		document.addEventListener('keydown', onKeyDown);
 		return () => document.removeEventListener('keydown', onKeyDown);
 	}, [icons, openRoute, recycle, select, selected]);
+
+	const openDesktopMenu = (point: { x: number; y: number }) =>
+		menu.open({
+			...point,
+			items: [
+				{
+					label: 'Refresh',
+					icon: <LuRotateCw />,
+					onSelect: () => router.refresh(),
+				},
+				{
+					label: 'Auto arrange icons',
+					icon: <LuLayoutGrid />,
+					onSelect: resetPositions,
+					disabled: !Object.keys(positions).length,
+				},
+				'separator',
+				{
+					label: 'Next desktop background',
+					icon: <LuImage />,
+					onSelect: nextWallpaper,
+				},
+				{
+					label: 'Personalize',
+					icon: <LuPaintbrush />,
+					onSelect: openPersonalize,
+				},
+				'separator',
+				{
+					label: 'Open in Terminal',
+					icon: <LuSquareTerminal />,
+					onSelect: () => openInTerminal('~/Desktop'),
+				},
+			],
+		});
+
+	// Right-click: the icon menu on an icon, the desktop menu elsewhere.
+	// Shift+right-click keeps the browser's own menu (for Inspect).
+	const handleContextMenu = (e: ReactMouseEvent) => {
+		if (e.shiftKey) return;
+		e.preventDefault();
+		if (drag) return;
+		const iconEl = (e.target as Element).closest<HTMLElement>(
+			'[data-desktop-id]',
+		);
+		const id = iconEl?.dataset.desktopId;
+		if (!id) {
+			select([]);
+			openDesktopMenu(menuPoint(e));
+			return;
+		}
+		// Like Windows: a right-click on an unselected icon selects just it;
+		// on a selected one the whole selection is kept.
+		const ids = selected.includes(id) ? selected : [id];
+		select(ids);
+		const icon = icons.find((i) => i.id === id)!;
+		const files = ids.filter((i) => i !== RECYCLE_BIN_ID);
+		const point = menuPoint(e, iconEl);
+		menu.open({
+			...point,
+			items:
+				id === RECYCLE_BIN_ID && ids.length === 1
+					? [
+							{
+								label: 'Open',
+								icon: <LuFolderOpen />,
+								onSelect: () => openRoute(icon.href),
+								bold: true,
+							},
+							'separator',
+							{
+								label: 'Empty Recycle Bin',
+								icon: <LuTrash2 />,
+								onSelect: () => setConfirmEmpty(true),
+								disabled: !recycled.length,
+							},
+						]
+					: [
+							{
+								label: 'Open',
+								icon: <LuFolderOpen />,
+								onSelect: () => openRoute(icon.href),
+								bold: true,
+							},
+							'separator',
+							{
+								label: 'Delete',
+								icon: <LuTrash2 />,
+								onSelect: () => {
+									recycle(files);
+									select([]);
+								},
+								disabled: !files.length,
+							},
+						],
+		});
+	};
+
+	// The Menu key or Shift+F10 with nothing focused fires on <body>, not on
+	// the desktop: open the desktop menu at the selected icon, or the corner.
+	useEffect(() => {
+		const onContextMenu = (e: MouseEvent) => {
+			if (e.target !== document.body || e.shiftKey) return;
+			if (useWindowStore.getState().focused !== null) return;
+			e.preventDefault();
+			const first = selected[0]
+				? desktopRef.current?.querySelector(
+						`[data-desktop-id="${selected[0]}"]`,
+					)
+				: null;
+			openDesktopMenu(menuPoint(e, first));
+		};
+		document.addEventListener('contextmenu', onContextMenu);
+		return () => document.removeEventListener('contextmenu', onContextMenu);
+	});
 
 	const handleIconMouseDown = (e: ReactMouseEvent, id: string) => {
 		if (e.button !== 0) return;
@@ -243,8 +382,11 @@ function Icons() {
 				ratio={0}
 				// Pressing on an icon starts an icon drag, not a selection box.
 				onDragStart={(e) => {
-					const target = e.inputEvent.target as Element;
-					if (target.closest('.selectoItem')) e.stop();
+					const input = e.inputEvent as MouseEvent;
+					const target = input.target as Element;
+					// Only a left press draws a box; a right press opens the menu.
+					if ('button' in input && input.button !== 0) e.stop();
+					else if (target.closest('.selectoItem')) e.stop();
 				}}
 				onSelect={(e) => {
 					setSelected(
@@ -258,6 +400,7 @@ function Icons() {
 			<div
 				className={`elements ${styles.container}`}
 				onMouseDown={() => clearFocus()}
+				onContextMenu={handleContextMenu}
 			>
 				<div
 					ref={desktopRef}
@@ -298,6 +441,28 @@ function Icons() {
 					})}
 				</div>
 			</div>
+			{/* Outside .elements: React events bubble out of the portal. */}
+			{menu.element}
+			{confirmEmpty && (
+				<ConfirmDialog
+					title={
+						recycled.length === 1
+							? 'Delete File'
+							: 'Delete Multiple Items'
+					}
+					message={
+						recycled.length === 1
+							? 'Are you sure you want to permanently delete this file?'
+							: `Are you sure you want to permanently delete these ${recycled.length} items?`
+					}
+					icon={recycleBinIcon(true)}
+					onConfirm={() => {
+						purge(recycled.map((r) => r.id));
+						setConfirmEmpty(false);
+					}}
+					onCancel={() => setConfirmEmpty(false)}
+				/>
+			)}
 			{drag && (
 				// Translucent copies follow the pointer while the icons stay
 				// put, drawn above windows like the Windows drag image.

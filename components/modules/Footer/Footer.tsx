@@ -1,16 +1,32 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { type MouseEvent as ReactMouseEvent, useEffect, useState } from 'react';
 import { AiOutlineWifi } from 'react-icons/ai';
 import { FiVolume2 } from 'react-icons/fi';
+import {
+	LuFolder,
+	LuLogOut,
+	LuMinus,
+	LuMonitor,
+	LuPaintbrush,
+	LuSquareTerminal,
+	LuX,
+} from 'react-icons/lu';
 import {
 	useOpenRoute,
 	useWindowActions,
 } from '../../../hooks/useWindowManager';
 import { DISCORD_ID, GITHUB_USER } from '../../../lib/metadata';
 import { WINDOWS, type WindowId } from '../../../lib/windows';
+import { lock } from '../../../store/visitor';
+import { openPersonalize } from '../../../store/wallpaper';
 import { useWindowStore } from '../../../store/windows';
+import {
+	type MenuItem,
+	menuPoint,
+	useContextMenu,
+} from '../ContextMenu/ContextMenu';
 import { mediaIcon } from '../../windows/MediaPlayer/MediaPlayer';
 import styles from './Footer.module.css';
 import TaskbarItem from './TaskbarItem';
@@ -57,8 +73,10 @@ const PINNED: PinnedApp[] = [
 
 function Footer() {
 	const [winMenu, setWinMenu] = useState(false);
-	const { taskbarClick } = useWindowActions();
+	const { taskbarClick, launch, minimizeWindow, closeWindow, showDesktop } =
+		useWindowActions();
 	const openRoute = useOpenRoute();
+	const menu = useContextMenu();
 
 	// Running apps that aren't pinned get a button after the pinned ones,
 	// in the order they were opened.
@@ -74,6 +92,114 @@ function Footer() {
 
 	const handleWinMenu = () => {
 		setWinMenu(!winMenu);
+	};
+
+	// Taskbar menus open upward from the button, like Windows 11 jump lists.
+	const above = (el: Element) => {
+		const r = el.getBoundingClientRect();
+		return {
+			x: r.left + r.width / 2,
+			y: r.top,
+			placement: 'above' as const,
+		};
+	};
+
+	/** Jump list: the app itself, then Minimize/Close while it's open. */
+	const openAppMenu = (
+		e: ReactMouseEvent,
+		name: string,
+		icon: string,
+		onOpen: () => void,
+		windowId?: WindowId,
+	) => {
+		if (e.shiftKey) return;
+		e.preventDefault();
+		e.stopPropagation();
+		const win = windowId && useWindowStore.getState().windows[windowId];
+		const items: MenuItem[] = [
+			{
+				label: name,
+				icon: <Image src={icon} alt="" width={16} height={16} />,
+				onSelect: onOpen,
+				bold: true,
+			},
+		];
+		if (windowId && win && win.open) {
+			items.push('separator');
+			if (!win.minimized) {
+				items.push({
+					label: 'Minimize window',
+					icon: <LuMinus />,
+					onSelect: () => minimizeWindow(windowId),
+				});
+			}
+			items.push({
+				label: 'Close window',
+				icon: <LuX />,
+				onSelect: () => closeWindow(windowId),
+			});
+		}
+		menu.open({ ...above(e.currentTarget), items });
+	};
+
+	// Windows' Win+X menu on the Start button.
+	const openStartMenu = (e: ReactMouseEvent) => {
+		if (e.shiftKey) return;
+		e.preventDefault();
+		e.stopPropagation();
+		setWinMenu(false);
+		menu.open({
+			...above(e.currentTarget),
+			items: [
+				{
+					label: 'File Explorer',
+					icon: <LuFolder />,
+					onSelect: () => launch('fileExplorer'),
+				},
+				{
+					label: 'Terminal',
+					icon: <LuSquareTerminal />,
+					onSelect: () => launch('terminal'),
+				},
+				{
+					label: 'Personalize',
+					icon: <LuPaintbrush />,
+					onSelect: openPersonalize,
+				},
+				'separator',
+				{
+					label: 'Desktop',
+					icon: <LuMonitor />,
+					onSelect: showDesktop,
+				},
+				'separator',
+				{ label: 'Sign out', icon: <LuLogOut />, onSelect: lock },
+			],
+		});
+	};
+
+	// Empty taskbar space and the clock.
+	const openTaskbarMenu = (e: ReactMouseEvent) => {
+		if (e.shiftKey) return;
+		e.preventDefault();
+		const top = e.currentTarget.getBoundingClientRect().top;
+		menu.open({
+			x: menuPoint(e, e.currentTarget).x,
+			y: top,
+			placement: 'above',
+			items: [
+				{
+					label: 'Show desktop',
+					icon: <LuMonitor />,
+					onSelect: showDesktop,
+				},
+				{
+					label: 'Personalize',
+					icon: <LuPaintbrush />,
+					onSelect: openPersonalize,
+				},
+			],
+		});
 	};
 
 	const [hourStr, setHourStr] = useState('00:00 PM');
@@ -96,11 +222,12 @@ function Footer() {
 
 	return (
 		<>
-			<div className={styles.container}>
+			<div className={styles.container} onContextMenu={openTaskbarMenu}>
 				<section className={styles.iconContainer}>
 					<div
 						className={`${styles.icon} windowsIcon`}
 						onClick={() => handleWinMenu()}
+						onContextMenu={openStartMenu}
 					>
 						<Image
 							src={'/icons/windows/windows.png'}
@@ -119,6 +246,19 @@ function Footer() {
 								'windowId' in app ? app.windowId : undefined
 							}
 							onClick={() => launchPinned(app)}
+							onContextMenu={(e) =>
+								'windowId' in app
+									? openAppMenu(
+											e,
+											WINDOWS[app.windowId].name,
+											app.icon,
+											() => launch(app.windowId),
+											app.windowId,
+										)
+									: openAppMenu(e, app.name, app.icon, () =>
+											launchPinned(app),
+										)
+							}
 						/>
 					))}
 					{unpinned.map((id) => (
@@ -132,6 +272,15 @@ function Footer() {
 							}
 							windowId={id}
 							onClick={() => taskbarClick(id)}
+							onContextMenu={(e) =>
+								openAppMenu(
+									e,
+									WINDOWS[id].name,
+									WINDOWS[id].icon,
+									() => launch(id),
+									id,
+								)
+							}
 						/>
 					))}
 				</section>
@@ -150,6 +299,8 @@ function Footer() {
 				</section>
 			</div>
 			<WindowsMenu winMenu={winMenu} handleWinMenu={handleWinMenu} />
+			{/* Outside the taskbar: React events bubble out of the portal. */}
+			{menu.element}
 		</>
 	);
 }

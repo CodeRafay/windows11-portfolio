@@ -313,3 +313,18 @@ export function explorerRoute(path: string) {
 		if (p === '/') return '/explorer/this-pc';
 	}
 }
+
+/**
+ * The terminal path for a File Explorer route, for "Open in Terminal": the
+ * first real folder (not a symlinked copy) shown at that route, or null.
+ * /explorer/quick-access → ~, /explorer/projects → ~/projects.
+ */
+export function terminalPathFor(route: string) {
+	const home = lookup('/', HOME)!.node as DirNode;
+	if (home.explorer === route) return '~';
+	const hit = walk(home).find(
+		({ node }) =>
+			node.kind === 'dir' && !node.linkTo && node.explorer === route,
+	);
+	return hit ? `~${hit.path.slice(1)}` : null;
+}

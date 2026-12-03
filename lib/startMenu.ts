@@ -10,7 +10,9 @@ export type StartAction =
 	| { kind: 'route'; href: string }
 	| { kind: 'url'; href: string }
 	/** Opens a window's route, then selects one item inside it. */
-	| { kind: 'item'; windowId: WindowId; id: string; href: string };
+	| { kind: 'item'; windowId: WindowId; id: string; href: string }
+	/** Opens the Personalize (wallpaper) panel. */
+	| { kind: 'personalize' };
 
 export const CATEGORIES = [
 	'Apps',
@@ -122,6 +124,16 @@ export const APPS: StartItem[] = [
 		{ kind: 'url', href: LINKEDIN_URL },
 		'profile network jobs career',
 	),
+	{
+		...shortcut(
+			'personalize',
+			'Personalize',
+			'/wallpapers/bloom.svg',
+			{ kind: 'personalize' },
+			'wallpaper background desktop theme settings personalization',
+		),
+		subtitle: 'Settings',
+	},
 ];
 
 const app = (id: string) => APPS.find((a) => a.id === `app:${id}`)!;

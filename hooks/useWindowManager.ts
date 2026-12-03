@@ -10,6 +10,7 @@ import {
 } from 'react';
 import type { StartAction } from '../lib/startMenu';
 import { WINDOWS, windowForPath, type WindowId } from '../lib/windows';
+import { openPersonalize } from '../store/wallpaper';
 import { useWindowStore } from '../store/windows';
 
 /**
@@ -64,6 +65,7 @@ export function useRunAction() {
 			else if (action.kind === 'route') openRoute(action.href);
 			else if (action.kind === 'url')
 				window.open(action.href, '_blank', 'noopener,noreferrer');
+			else if (action.kind === 'personalize') openPersonalize();
 			else {
 				useWindowStore.getState().setPendingItem({
 					windowId: action.windowId,
@@ -73,6 +75,23 @@ export function useRunAction() {
 			}
 		},
 		[launch, openRoute],
+	);
+}
+
+/**
+ * Windows 11's "Open in Terminal": opens (or focuses) the Terminal and moves
+ * it to `path`, which Terminal runs as a visible `cd`.
+ */
+export function useOpenInTerminal() {
+	const { launch } = useWindowActions();
+	return useCallback(
+		(path: string) => {
+			useWindowStore
+				.getState()
+				.setPendingItem({ windowId: 'terminal', id: path });
+			launch('terminal');
+		},
+		[launch],
 	);
 }
 
@@ -163,6 +182,19 @@ export function useWindowActions() {
 			activate(id);
 		};
 
-		return { activate, launch, minimizeWindow, closeWindow, taskbarClick };
+		/** "Show desktop": everything minimized, URL back to the desktop. */
+		const showDesktop = () => {
+			store().minimizeAll();
+			if (window.location.pathname !== '/') router.replace('/');
+		};
+
+		return {
+			activate,
+			launch,
+			minimizeWindow,
+			closeWindow,
+			taskbarClick,
+			showDesktop,
+		};
 	}, [router]);
 }

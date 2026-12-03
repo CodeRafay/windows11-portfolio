@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import { Open_Sans } from 'next/font/google';
 import Layout from '../components/layouts/Layout/Layout';
 import { BOT_UA, REMEMBER_KEY, SESSION_KEY } from '../lib/lock';
+import { WALLPAPER_KEY, WALLPAPERS } from '../lib/wallpapers';
 import { EVENTS } from '../lib/experience';
 import {
 	LINKS,
@@ -103,10 +104,12 @@ export const viewport: Viewport = {
 	themeColor: '#1b1a17',
 };
 
-// Runs before first paint. Marks a tab that is already unlocked, or a bot, so
-// the server-rendered lock screen never flashes for them (LockScreen.module.css
-// hides it under html[data-unlocked]; store/visitor.ts has the same rules).
-const BOOT_SCRIPT = `try{var d=document.documentElement,s=sessionStorage.getItem(${JSON.stringify(SESSION_KEY)});if(${BOT_UA}.test(navigator.userAgent)||s==='guest'||(s==='user'&&localStorage.getItem(${JSON.stringify(REMEMBER_KEY)})))d.dataset.unlocked=''}catch(e){}`;
+// Runs before first paint, so nothing flashes:
+// - marks a tab that is already unlocked, or a bot, so the server-rendered
+//   lock screen stays hidden (LockScreen.module.css hides it under
+//   html[data-unlocked]; store/visitor.ts has the same rules);
+// - applies the saved wallpaper (store/wallpaper.ts), checked against the list.
+const BOOT_SCRIPT = `try{var d=document.documentElement,s=sessionStorage.getItem(${JSON.stringify(SESSION_KEY)});if(${BOT_UA}.test(navigator.userAgent)||s==='guest'||(s==='user'&&localStorage.getItem(${JSON.stringify(REMEMBER_KEY)})))d.dataset.unlocked=''}catch(e){}try{var w=localStorage.getItem(${JSON.stringify(WALLPAPER_KEY)});if(${JSON.stringify(WALLPAPERS.map((w) => w.id))}.indexOf(w)>-1)document.documentElement.style.setProperty('--wallpaper','url(/wallpapers/'+w+'.svg)')}catch(e){}`;
 
 // Each app is a parallel-route slot so its window stays mounted while another
 // app's route is active (see components/layouts/Layout).

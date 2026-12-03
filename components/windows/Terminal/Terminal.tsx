@@ -3,10 +3,12 @@
 import Image from 'next/image';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import {
+	usePendingItem,
 	useRunAction,
 	useWindowActions,
 } from '../../../hooks/useWindowManager';
 import { GITHUB_USER } from '../../../lib/metadata';
+import { getWallpaper, setWallpaper } from '../../../store/wallpaper';
 import { useWindowStore } from '../../../store/windows';
 import DraggableWindow from '../../utils/DraggableWindow/DraggableWindow';
 import { complete, execute } from './commands';
@@ -130,6 +132,7 @@ function Terminal() {
 			prevCwd,
 			history: past,
 			startedAt: performance.timeOrigin,
+			wallpaper: getWallpaper(),
 		});
 		if (result.clearHistory) {
 			past.length = 0;
@@ -156,6 +159,7 @@ function Terminal() {
 		}));
 		if (result.action) runAction(result.action);
 		if (result.close) closeWindow('terminal');
+		if (result.wallpaper) setWallpaper(result.wallpaper);
 	};
 
 	const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -217,6 +221,12 @@ function Terminal() {
 			setInput(input.slice(el.selectionStart ?? 0));
 		}
 	};
+
+	// "Open in Terminal" (desktop, taskbar, File Explorer) asks for a folder;
+	// it runs as a visible cd, as if typed.
+	usePendingItem('terminal', (path) =>
+		run(`cd ${/\s/.test(path) ? JSON.stringify(path) : path}`),
+	);
 
 	const focusInput = () => inputRef.current?.focus({ preventScroll: true });
 

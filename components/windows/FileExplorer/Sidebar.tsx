@@ -2,9 +2,21 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { LuChevronRight, LuPin } from 'react-icons/lu';
+import {
+	LuChevronRight,
+	LuFolderOpen,
+	LuPin,
+	LuSquareTerminal,
+} from 'react-icons/lu';
+import { useOpenInTerminal } from '../../../hooks/useWindowManager';
 import { FOLDERS, HOME, type NavItem, THIS_PC } from '../../../lib/explorer';
+import {
+	menuPoint,
+	useContextMenu,
+} from '../../modules/ContextMenu/ContextMenu';
+import { terminalPathFor } from '../Terminal/fs';
 import styles from './Sidebar.module.css';
 
 type Props = {
@@ -15,6 +27,9 @@ type Props = {
 /** The Windows 11 navigation pane: Home, folders, then This PC. */
 function Sidebar({ currentPath }: Props) {
 	const [expanded, setExpanded] = useState<string[]>([]);
+	const router = useRouter();
+	const menu = useContextMenu();
+	const openInTerminal = useOpenInTerminal();
 
 	const toggle = (href: string) =>
 		setExpanded(
@@ -47,7 +62,35 @@ function Sidebar({ currentPath }: Props) {
 							</button>
 						)}
 					</span>
-					<Link href={item.href} draggable={false}>
+					<Link
+						href={item.href}
+						draggable={false}
+						onContextMenu={(e) => {
+							if (e.shiftKey) return;
+							e.preventDefault();
+							const link = e.currentTarget;
+							menu.open({
+								...menuPoint(e, link),
+								items: [
+									{
+										label: 'Open',
+										icon: <LuFolderOpen />,
+										onSelect: () => router.push(item.href),
+										bold: true,
+									},
+									{
+										label: 'Open in Terminal',
+										icon: <LuSquareTerminal />,
+										onSelect: () =>
+											openInTerminal(
+												terminalPathFor(item.href) ??
+													'~',
+											),
+									},
+								],
+							});
+						}}
+					>
 						<Image src={item.icon} alt="" width={16} height={16} />
 						<span>{item.label}</span>
 						{item.pinned && <LuPin className={styles.pin} />}
@@ -71,6 +114,7 @@ function Sidebar({ currentPath }: Props) {
 			<ul>{FOLDERS.map((item) => renderItem(item))}</ul>
 			<hr />
 			<ul>{renderItem(THIS_PC)}</ul>
+			{menu.element}
 		</nav>
 	);
 }

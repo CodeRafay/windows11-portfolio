@@ -24,6 +24,8 @@ type DesktopStore = {
 	/** Permanently deletes the given Recycle Bin items. */
 	purge: (ids: string[]) => void;
 	setPositions: (positions: Layout) => void;
+	/** "Auto arrange icons": back to the default order. */
+	resetPositions: () => void;
 };
 
 export const useDesktopStore = create<DesktopStore>()(
@@ -61,6 +63,8 @@ export const useDesktopStore = create<DesktopStore>()(
 
 			setPositions: (positions) =>
 				set((s) => ({ positions: { ...s.positions, ...positions } })),
+
+			resetPositions: () => set({ positions: {} }),
 		}),
 		{
 			name: 'desktop',

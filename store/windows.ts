@@ -51,6 +51,8 @@ type WindowStore = {
 	open: (id: WindowId, path?: string) => void;
 	focus: (id: WindowId) => void;
 	minimize: (id: WindowId) => void;
+	/** "Show desktop": minimizes every open window. */
+	minimizeAll: () => void;
 	close: (id: WindowId) => void;
 	setMaximized: (id: WindowId, maximized: boolean) => void;
 	setRect: (id: WindowId, rect: Rect) => void;
@@ -205,6 +207,19 @@ export const useWindowStore = create<WindowStore>()((set, get) => {
 			const { windows, focused } = get();
 			if (focused === id) set({ focused: topVisible(windows, id) });
 		},
+
+		minimizeAll: () =>
+			set((s) => ({
+				focused: null,
+				windows: Object.fromEntries(
+					WINDOW_IDS.map((id) => [
+						id,
+						s.windows[id].open
+							? { ...s.windows[id], minimized: true }
+							: s.windows[id],
+					]),
+				) as Record<WindowId, WindowState>,
+			})),
 
 		close: (id) => {
 			update(id, { open: false, minimized: false, maximized: false });

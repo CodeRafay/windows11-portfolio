@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
 	type KeyboardEvent,
+	type MouseEvent as ReactMouseEvent,
 	type ReactNode,
 	useEffect,
 	useRef,
@@ -18,9 +19,11 @@ import {
 	LuClipboard,
 	LuCopy,
 	LuEllipsis,
+	LuFolderOpen,
 	LuGrid2X2,
 	LuLayoutDashboard,
 	LuLayoutList,
+	LuLink,
 	LuList,
 	LuMonitor,
 	LuPanelRight,
@@ -29,17 +32,25 @@ import {
 	LuShare,
 	LuSquare,
 	LuSquareSplitHorizontal,
+	LuSquareTerminal,
 	LuTableProperties,
 	LuTextCursorInput,
 	LuTrash2,
 } from 'react-icons/lu';
+import { useOpenInTerminal } from '../../../hooks/useWindowManager';
 import { parentOf } from '../../../lib/explorer';
 import { useWindowStore } from '../../../store/windows';
+import {
+	type MenuItem,
+	menuPoint,
+	useContextMenu,
+} from '../../modules/ContextMenu/ContextMenu';
 import DraggableWindow from '../../utils/DraggableWindow/DraggableWindow';
+import { terminalPathFor } from '../Terminal/fs';
 import AddressBar from './AddressBar';
 import CommandMenu, { type MenuEntry } from './CommandMenu';
 import styles from './FileExplorer.module.css';
-import { clearHighlight, filterItems } from './search';
+import { clearHighlight, filterItems, ITEMS } from './search';
 import SearchBox from './SearchBox';
 import Sidebar from './Sidebar';
 
@@ -131,6 +142,8 @@ type Props = {
 	/** Header columns when topNav is on; defaults to the usual file columns. */
 	columns?: Column[];
 	toolbarActions?: ToolbarAction[];
+	/** Extra right-click items for empty space (e.g. Empty Recycle Bin). */
+	backgroundMenu?: MenuItem[];
 	/** Folders like the Recycle Bin where "New" is unavailable. */
 	readOnly?: boolean;
 	/** Shown in the status bar; omit when the count isn't meaningful. */
@@ -140,6 +153,8 @@ type Props = {
 
 function FileExplorer(props: Props) {
 	const router = useRouter();
+	const menu = useContextMenu();
+	const openInTerminal = useOpenInTerminal();
 	// The explorer's own route, not the URL: the URL follows whichever window
 	// is focused, but the sidebar should keep highlighting this folder.
 	const explorerPath =
@@ -183,6 +198,65 @@ function FileExplorer(props: Props) {
 	const itemCount = searching
 		? matches
 		: (props.itemCount ?? (props.component ? undefined : 0));
+
+	// Right-click in the folder: an item menu on an item, a folder menu on
+	// empty space. Rows that handle it themselves (Recycle Bin) prevent default.
+	const onContentMenu = (e: ReactMouseEvent) => {
+		if (e.shiftKey || e.defaultPrevented) return;
+		e.preventDefault();
+		const item = (e.target as Element).closest<HTMLElement>(ITEMS);
+		if (!item) {
+			const here = terminalPathFor(explorerPath) ?? '~';
+			menu.open({
+				...menuPoint(e),
+				items: [
+					{
+						label: 'Refresh',
+						icon: <LuRotateCw />,
+						onSelect: () => router.refresh(),
+					},
+					{
+						label: 'Open in Terminal',
+						icon: <LuSquareTerminal />,
+						onSelect: () => openInTerminal(here),
+					},
+					...(props.backgroundMenu?.length
+						? (['separator', ...props.backgroundMenu] as MenuItem[])
+						: []),
+				],
+			});
+			return;
+		}
+		const link = item.closest('a') ?? item.querySelector('a');
+		const href = link?.getAttribute('href') ?? '';
+		const folder = href.startsWith('/explorer/') && terminalPathFor(href);
+		const items: MenuItem[] = [
+			{
+				label: 'Open',
+				icon: <LuFolderOpen />,
+				// Exactly what a left click does: links, routes and media.
+				onSelect: () => (link ?? item).click(),
+				bold: true,
+			},
+		];
+		if (folder) {
+			items.push({
+				label: 'Open in Terminal',
+				icon: <LuSquareTerminal />,
+				onSelect: () => openInTerminal(folder),
+			});
+		}
+		if (/^https?:\/\//.test(href)) {
+			items.push({
+				label: 'Copy link',
+				icon: <LuLink />,
+				onSelect: () => {
+					navigator.clipboard?.writeText(href).catch(() => {});
+				},
+			});
+		}
+		menu.open({ ...menuPoint(e, item), items });
+	};
 
 	// Windows' shortcuts for the search box.
 	const onKeyDown = (e: KeyboardEvent) => {
@@ -330,7 +404,11 @@ function FileExplorer(props: Props) {
 								)}
 							</div>
 						)}
-						<div className={styles.child} ref={content}>
+						<div
+							className={styles.child}
+							ref={content}
+							onContextMenu={onContentMenu}
+						>
 							{props.component || (
 								<p className={styles.emptyFolder}>
 									This folder is empty.
@@ -365,6 +443,7 @@ function FileExplorer(props: Props) {
 						</span>
 					</div>
 				</footer>
+				{menu.element}
 			</div>
 		</DraggableWindow>
 	);

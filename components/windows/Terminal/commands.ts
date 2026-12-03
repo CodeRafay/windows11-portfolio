@@ -13,6 +13,11 @@ import {
 import { PROJECT_FOLDERS, PROJECTS, repoUrl } from '../../../lib/projects';
 import { searchStart, type StartAction } from '../../../lib/startMenu';
 import {
+	isWallpaperId,
+	WALLPAPERS,
+	type WallpaperId,
+} from '../../../lib/wallpapers';
+import {
 	ALIASES,
 	type DirNode,
 	displayPath,
@@ -34,6 +39,8 @@ export type Ctx = {
 	history: string[];
 	/** When this terminal started, for `uptime`. */
 	startedAt: number;
+	/** The current desktop wallpaper, for `wallpaper`. */
+	wallpaper: WallpaperId;
 };
 
 export type Result = {
@@ -46,6 +53,8 @@ export type Result = {
 	clearHistory?: boolean;
 	action?: StartAction;
 	close?: boolean;
+	/** A wallpaper to switch the desktop to. */
+	wallpaper?: WallpaperId;
 };
 
 type Group = 'Portfolio' | 'Files' | 'Shell';
@@ -1186,6 +1195,59 @@ const COMMANDS: Record<string, Command> = {
 				),
 			),
 	},
+	wallpaper: {
+		group: 'Portfolio',
+		usage: 'wallpaper [id | next]',
+		summary: 'List or change the desktop wallpaper',
+		run: (args, ctx) => {
+			const arg = args[0]?.toLowerCase();
+			if (!arg) {
+				return ok([
+					...WALLPAPERS.map((w): Line => [
+						{
+							text: w.id === ctx.wallpaper ? '* ' : '  ',
+							tone: 'green',
+						},
+						{
+							text: w.id,
+							tone: w.id === ctx.wallpaper ? 'green' : 'accent',
+							run: `wallpaper ${w.id}`,
+						},
+						{ text: ' '.repeat(16 - w.id.length) },
+						{ text: w.name, tone: 'muted' },
+					]),
+					blank,
+					text(
+						"Click one, or 'wallpaper next'. 'personalize' opens the picker.",
+						'muted',
+					),
+				]);
+			}
+			const index = WALLPAPERS.findIndex((w) => w.id === ctx.wallpaper);
+			const id =
+				arg === 'next'
+					? WALLPAPERS[(index + 1) % WALLPAPERS.length].id
+					: arg;
+			if (!isWallpaperId(id)) {
+				return fail(
+					`wallpaper: no wallpaper '${args[0]}'. Try 'wallpaper' to list them.`,
+				);
+			}
+			const name = WALLPAPERS.find((w) => w.id === id)!.name;
+			return ok([text(`Wallpaper set to ${name}.`, 'muted')], {
+				wallpaper: id,
+			});
+		},
+	},
+	personalize: {
+		group: 'Portfolio',
+		usage: 'personalize',
+		summary: 'Open the wallpaper picker',
+		run: () =>
+			ok([text('Opening Personalize…', 'muted')], {
+				action: { kind: 'personalize' },
+			}),
+	},
 	git: {
 		group: 'Shell',
 		usage: 'git <status | branch | log | --version>',
@@ -1373,6 +1435,10 @@ export function execute(input: string, ctx: Ctx): Result {
 		total.clearHistory ||= result.clearHistory;
 		total.close ||= result.close;
 		if (result.action) total.action = result.action;
+		if (result.wallpaper) {
+			total.wallpaper = result.wallpaper;
+			current.wallpaper = result.wallpaper;
+		}
 	}
 	return total;
 }
@@ -1459,6 +1525,13 @@ export function complete(line: string, cwd: string) {
 				...PROJECTS.map((p) => p.file)
 					.filter((f) => f.toLowerCase().startsWith(lower))
 					.map((f) => `${f} `),
+			);
+		}
+		if (cmd === 'wallpaper') {
+			candidates.push(
+				...[...WALLPAPERS.map((w) => w.id), 'next']
+					.filter((id) => id.startsWith(lower))
+					.map((id) => `${id} `),
 			);
 		}
 		if (cmd === 'open') {
