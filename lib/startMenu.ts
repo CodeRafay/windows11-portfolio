@@ -128,7 +128,7 @@ export const APPS: StartItem[] = [
 		...shortcut(
 			'personalize',
 			'Personalize',
-			'/wallpapers/bloom.svg',
+			'/wallpapers/thumbs/bloom.webp',
 			{ kind: 'personalize' },
 			'wallpaper background desktop theme settings personalization',
 		),

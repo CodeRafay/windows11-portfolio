@@ -3,7 +3,11 @@
 import { motion } from 'motion/react';
 import { type KeyboardEvent, useEffect, useRef } from 'react';
 import { LuChevronRight, LuX } from 'react-icons/lu';
-import { WALLPAPERS, wallpaperUrl } from '../../../lib/wallpapers';
+import {
+	WALLPAPERS,
+	wallpaperThumb,
+	wallpaperUrl,
+} from '../../../lib/wallpapers';
 import {
 	closePersonalize,
 	setWallpaper,
@@ -104,8 +108,12 @@ function Panel() {
 							aria-pressed={w.id === current}
 							onClick={() => setWallpaper(w.id)}
 						>
-							{/* eslint-disable-next-line @next/next/no-img-element -- SVG thumbnails, nothing to optimise */}
-							<img src={wallpaperUrl(w.id)} alt="" />
+							{/* eslint-disable-next-line @next/next/no-img-element -- thumbnails are pre-sized 480px WebP files */}
+							<img
+								src={wallpaperThumb(w.id)}
+								alt=""
+								loading="lazy"
+							/>
 							<span>{w.name}</span>
 						</button>
 					))}

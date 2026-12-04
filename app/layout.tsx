@@ -109,7 +109,7 @@ export const viewport: Viewport = {
 //   lock screen stays hidden (LockScreen.module.css hides it under
 //   html[data-unlocked]; store/visitor.ts has the same rules);
 // - applies the saved wallpaper (store/wallpaper.ts), checked against the list.
-const BOOT_SCRIPT = `try{var d=document.documentElement,s=sessionStorage.getItem(${JSON.stringify(SESSION_KEY)});if(${BOT_UA}.test(navigator.userAgent)||s==='guest'||(s==='user'&&localStorage.getItem(${JSON.stringify(REMEMBER_KEY)})))d.dataset.unlocked=''}catch(e){}try{var w=localStorage.getItem(${JSON.stringify(WALLPAPER_KEY)});if(${JSON.stringify(WALLPAPERS.map((w) => w.id))}.indexOf(w)>-1)document.documentElement.style.setProperty('--wallpaper','url(/wallpapers/'+w+'.svg)')}catch(e){}`;
+const BOOT_SCRIPT = `try{var d=document.documentElement,s=sessionStorage.getItem(${JSON.stringify(SESSION_KEY)});if(${BOT_UA}.test(navigator.userAgent)||s==='guest'||(s==='user'&&localStorage.getItem(${JSON.stringify(REMEMBER_KEY)})))d.dataset.unlocked=''}catch(e){}try{var f=${JSON.stringify(Object.fromEntries(WALLPAPERS.map((w) => [w.id, w.file])))}[localStorage.getItem(${JSON.stringify(WALLPAPER_KEY)})];if(f)document.documentElement.style.setProperty('--wallpaper','url(/wallpapers/'+f+')')}catch(e){}`;
 
 // Each app is a parallel-route slot so its window stays mounted while another
 // app's route is active (see components/layouts/Layout).

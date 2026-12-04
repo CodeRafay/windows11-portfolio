@@ -1213,7 +1213,7 @@ const COMMANDS: Record<string, Command> = {
 							tone: w.id === ctx.wallpaper ? 'green' : 'accent',
 							run: `wallpaper ${w.id}`,
 						},
-						{ text: ' '.repeat(16 - w.id.length) },
+						{ text: ' '.repeat(17 - w.id.length) },
 						{ text: w.name, tone: 'muted' },
 					]),
 					blank,
