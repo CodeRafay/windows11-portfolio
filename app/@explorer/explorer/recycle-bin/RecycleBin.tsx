@@ -30,25 +30,40 @@ type Entry = DesktopItem & { deletedAt: number };
 
 // The columns of the Windows 11 Recycle Bin. Name is rendered separately
 // because it carries the icon.
-const COLUMNS: (Column & { value?: (entry: Entry) => string })[] = [
+// `kind` gives a cell the shared list class, so View › Tiles and Content
+// know which cell is which; `sort` is the value Sort uses for dates.
+const COLUMNS: (Column & {
+	value?: (entry: Entry) => string;
+	sort?: (entry: Entry) => number;
+	kind?: string;
+})[] = [
 	{ label: 'Name', width: '25%' },
 	{ label: 'Original Location', width: '20%', value: () => DESKTOP_PATH },
 	{
 		label: 'Date Deleted',
 		width: '17%',
 		value: (entry) => formatFileDate(entry.deletedAt),
+		sort: (entry) => entry.deletedAt,
 	},
 	{
 		label: 'Size',
 		width: '8%',
 		align: 'right',
 		value: (entry) => entry.size,
+		kind: listStyles.listItemSize,
 	},
-	{ label: 'Item type', width: '13%', value: (entry) => entry.type },
+	{
+		label: 'Item type',
+		width: '13%',
+		value: (entry) => entry.type,
+		kind: listStyles.listItemType,
+	},
 	{
 		label: 'Date modified',
 		width: '17%',
 		value: (entry) => formatFileDate(entry.modified),
+		sort: (entry) => new Date(entry.modified).getTime(),
+		kind: listStyles.listItemDateModified,
 	},
 ];
 
@@ -222,7 +237,13 @@ function RecycleBin() {
 						className={listStyles.listItemName}
 						style={{ width: COLUMNS[0].width }}
 					>
-						<Image src={entry.icon} alt="" width={16} height={16} />
+						<Image
+							src={entry.icon}
+							alt=""
+							width={16}
+							height={16}
+							unoptimized
+						/>
 						<p>
 							{entry.name}
 							{entry.extension}
@@ -231,10 +252,11 @@ function RecycleBin() {
 					{COLUMNS.slice(1).map((column) => (
 						<p
 							key={column.label}
-							className={`${styles.cell} ${
+							className={`${column.kind ?? ''} ${styles.cell} ${
 								column.align === 'right' ? styles.right : ''
 							}`}
 							style={{ width: column.width }}
+							data-sort={column.sort?.(entry)}
 						>
 							{column.value?.(entry)}
 						</p>
@@ -262,6 +284,14 @@ function RecycleBin() {
 				]}
 				readOnly
 				itemCount={entries.length}
+				selection={{
+					all: () => setSelected(allIds),
+					none: () => setSelected([]),
+					invert: () =>
+						setSelected(
+							allIds.filter((id) => !selection.includes(id)),
+						),
+				}}
 				// Falsy lets FileExplorer render "This folder is empty."
 				component={entries.length ? content : undefined}
 			/>

@@ -112,6 +112,19 @@ type Props = {
 	tabbed?: boolean;
 	/** Adds the Terminal's new-tab dropdown arrow to the tab strip. */
 	tabMenu?: boolean;
+	/**
+	 * Several tabs (Notepad). Without it the strip shows one tab, titled
+	 * `topTitle`, whose ✕ closes the window.
+	 */
+	tabs?: WindowTabs;
+};
+
+export type WindowTabs = {
+	tabs: { id: string; title: string; dirty?: boolean }[];
+	active: string;
+	onSelect: (id: string) => void;
+	onClose: (id: string) => void;
+	onNew: () => void;
 };
 
 function DraggableWindow({
@@ -121,6 +134,7 @@ function DraggableWindow({
 	topIcon,
 	tabbed,
 	tabMenu,
+	tabs,
 }: Props) {
 	const [isDragging, setIsDragging] = useState(false);
 	const [isResizing, setIsResizing] = useState(false);
@@ -227,7 +241,9 @@ function DraggableWindow({
 							: { width: rect.width, height: rect.height }
 					}
 					position={
-						maximized ? { x: 0, y: 0 } : { x: shown!.x, y: shown!.y }
+						maximized
+							? { x: 0, y: 0 }
+							: { x: shown!.x, y: shown!.y }
 					}
 					minWidth={DEFAULT_WIDTH}
 					minHeight={DEFAULT_HEIGHT}
@@ -268,27 +284,72 @@ function DraggableWindow({
 									onDoubleClick={toggleMaximize}
 								>
 									{tabbed ? (
-										// Windows 11 tab strip. There is only ever one tab, so
-										// its close button closes the window.
-										<div className={styles.tabs}>
-											<div className={styles.tab}>
-												{topIcon}
-												<p>{topTitle}</p>
-												<button
-													type="button"
-													className={`${styles.tabButton} not_draggable`}
-													onClick={() =>
-														closeWindow(windowId)
-													}
-													aria-label="Close tab"
-												>
-													<LuX />
-												</button>
-											</div>
+										// Windows 11 tab strip. Without `tabs` there is only
+										// ever one tab, so its close button closes the window.
+										<div
+											className={styles.tabs}
+											role="tablist"
+										>
+											{(
+												tabs?.tabs ?? [
+													{
+														id: 'only',
+														title: topTitle,
+													},
+												]
+											).map((tab) => {
+												const active =
+													!tabs ||
+													tab.id === tabs.active;
+												return (
+													<div
+														key={tab.id}
+														role="tab"
+														aria-selected={active}
+														className={`${styles.tab} ${active ? '' : styles.inactiveTab} ${tabs ? 'not_draggable' : ''}`}
+														onClick={() =>
+															tabs?.onSelect(
+																tab.id,
+															)
+														}
+													>
+														{topIcon}
+														<p>{tab.title}</p>
+														{tab.dirty && (
+															<span
+																className={
+																	styles.dirty
+																}
+																aria-label="Unsaved changes"
+															/>
+														)}
+														<button
+															type="button"
+															className={`${styles.tabButton} not_draggable`}
+															onClick={(e) => {
+																e.stopPropagation();
+																if (tabs)
+																	tabs.onClose(
+																		tab.id,
+																	);
+																else
+																	closeWindow(
+																		windowId,
+																	);
+															}}
+															aria-label={`Close ${tab.title}`}
+														>
+															<LuX />
+														</button>
+													</div>
+												);
+											})}
 											<button
 												type="button"
 												className={`${styles.tabButton} not_draggable`}
 												aria-label="New tab"
+												onClick={tabs?.onNew}
+												disabled={!tabs}
 											>
 												<LuPlus />
 											</button>

@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import Dialog from '../Dialog/Dialog';
 import styles from './ConfirmDialog.module.css';
@@ -13,13 +14,21 @@ type Props = {
 };
 
 /**
- * A Yes/No dialog like Windows shows before a permanent delete.
- * Portalled to <body>: windows are transformed, which would otherwise make
- * position: fixed relative to the window instead of the screen.
+ * Centres a dialog over the desktop. Portalled to <body>: windows are
+ * transformed, which would otherwise make position: fixed relative to the
+ * window instead of the screen.
  */
-function ConfirmDialog({ title, message, icon, onConfirm, onCancel }: Props) {
+export function DialogPortal({ children }: { children: ReactNode }) {
 	return createPortal(
-		<div className={styles.position}>
+		<div className={styles.position}>{children}</div>,
+		document.body,
+	);
+}
+
+/** A Yes/No dialog like Windows shows before a permanent delete. */
+function ConfirmDialog({ title, message, icon, onConfirm, onCancel }: Props) {
+	return (
+		<DialogPortal>
 			<Dialog
 				title={title}
 				icon={icon}
@@ -31,8 +40,7 @@ function ConfirmDialog({ title, message, icon, onConfirm, onCancel }: Props) {
 			>
 				<p>{message}</p>
 			</Dialog>
-		</div>,
-		document.body,
+		</DialogPortal>
 	);
 }
 

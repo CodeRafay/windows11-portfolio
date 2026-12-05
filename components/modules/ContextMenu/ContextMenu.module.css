@@ -55,6 +55,34 @@
 	font-size: 16px;
 }
 
+.radio {
+	display: flex;
+	flex-shrink: 0;
+	justify-content: center;
+	width: 6px;
+	margin-right: -6px;
+}
+
+.dot {
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background-color: currentcolor;
+}
+
+.label {
+	flex: 1;
+}
+
+.shortcut {
+	margin-left: 24px;
+	color: rgb(255 255 255 / 55%);
+}
+
+.item[aria-disabled='true'] .shortcut {
+	color: rgb(255 255 255 / 25%);
+}
+
 .separator {
 	height: 1px;
 	margin: 4px 0;

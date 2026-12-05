@@ -109,6 +109,8 @@ async function Podcasts() {
 							<div className={styles.listItemName}>
 								<Image
 									src={`/icons/podcasts/${podcast.icon}.png`}
+									// Full size: View › Large icons scales it up.
+									unoptimized
 									alt=""
 									width={16}
 									quality={100}
@@ -116,7 +118,10 @@ async function Podcasts() {
 								></Image>
 								<p>{podcast.name}</p>
 							</div>
-							<p className={styles.listItemDateModified}>
+							<p
+								className={styles.listItemDateModified}
+								data-sort={Date.parse(data[podcast.id])}
+							>
 								{getDate(data[podcast.id])}
 							</p>
 							<p className={styles.listItemType}>Shortcut</p>

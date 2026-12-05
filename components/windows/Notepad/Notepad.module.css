@@ -1,144 +1,197 @@
-@keyframes fadeIn {
-	0% {
-		transform: translate(-50%, calc(-50% - 25px)) scale(0);
-	}
-
-	100% {
-		transform: translate(-50%, calc(-50% - 25px)) scale(1);
-	}
+.notepad {
+	height: 100%;
 }
 
-@keyframes fadeIn {
-	0% {
-		transform: translate(-50%, calc(-50% - 25px)) scale(0);
-	}
-
-	100% {
-		transform: translate(-50%, calc(-50% - 25px)) scale(1);
-	}
-}
-
-.top {
+.menuBar {
+	display: flex;
+	gap: 2px;
+	align-items: center;
+	height: 2.5rem;
+	padding: 0 4px;
 	background-color: #202020;
 }
 
-.navButton {
+.menuBar button {
+	padding: 6px 10px;
+	border: none;
 	border-radius: 5px;
-}
-
-.navButton:hover .navButtonsDropdown {
-	display: block;
-}
-
-.navButton:hover:first-child {
-	background-color: #2e2e2e;
-}
-
-.navButtons {
-	display: flex;
-	align-items: center;
-	height: 2.5rem;
-}
-
-.navButtons p {
-	padding: 10px;
-	border-radius: 5px;
+	background: none;
+	color: #fff;
+	font: inherit;
 	font-weight: 300;
-	font-size: 0.9rem;
-	cursor: pointer;
+	font-size: 0.85rem;
+	cursor: default;
 }
 
-.navButtons .navButtonsDropdown {
-	position: absolute;
-	display: none;
-	width: 15rem;
-	border: 1px solid #1d1d1d;
-	border-radius: 10px;
-	background-color: #272727;
-	transform-origin: top center;
-	animation: growDown 300ms ease-in-out forwards;
-}
-
-.navButtons .navButtonsDropdown p {
-	color: gray;
-}
-
-.navButtons .navButtonsItem {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	border-radius: 5px;
-}
-
-.navButtons .navButtonsItem p {
-	padding: 5px 10px;
-}
-
-.navButtons .navButtonsItem p:first-child {
-	width: 50%;
-}
-
-.navButtons .navButtonsItem p:nth-child(2) {
-	width: 50%;
-	font-size: 0.7rem;
-}
-
-.navButtons .navButtonsItem:hover {
+.menuBar button:hover,
+.menuBar .menuOpen {
 	background-color: #2e2e2e;
-}
-
-@keyframes fadeIn {
-	0% {
-		transform: translate(-50%, calc(-50% - 25px)) scale(0);
-	}
-
-	100% {
-		transform: translate(-50%, calc(-50% - 25px)) scale(1);
-	}
-}
-
-@keyframes growDown {
-	0% {
-		transform: scaleY(0);
-	}
-
-	80% {
-		transform: scaleY(1.1);
-	}
-
-	100% {
-		transform: scaleY(1);
-	}
-}
-
-@keyframes growDown {
-	0% {
-		transform: scaleY(0);
-	}
-
-	80% {
-		transform: scaleY(1.1);
-	}
-
-	100% {
-		transform: scaleY(1);
-	}
 }
 
 .textarea {
+	position: relative;
 	height: calc(100% - var(--titlebar-height) - 32px - 40px);
 	padding: 10px;
 }
 
-.textarea textarea {
+.noStatus {
+	height: calc(100% - var(--titlebar-height) - 40px);
+}
+
+/* The editor and the find-highlight layer under it share every metric, so
+   the marks line up with the text exactly. */
+.textarea textarea,
+.mirror {
+	box-sizing: border-box;
 	width: 100%;
 	height: 100%;
+	margin: 0;
+	padding: 0;
 	border: none;
+	line-height: 1.5;
+	letter-spacing: normal;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+	scrollbar-gutter: stable;
+}
+
+.textarea textarea {
+	position: relative;
+	z-index: 1;
+	overflow: auto;
 	background-color: transparent;
 	color: #fff;
 	outline: none;
 	resize: none;
 	user-select: auto;
+}
+
+.textarea .nowrap {
+	white-space: pre;
+	overflow-wrap: normal;
+}
+
+.mirror {
+	position: absolute;
+	top: 10px;
+	left: 10px;
+	overflow: hidden;
+	width: calc(100% - 20px);
+	height: calc(100% - 20px);
+	color: transparent;
+	pointer-events: none;
+}
+
+.mirror mark {
+	border-radius: 2px;
+	background-color: rgb(255 200 0 / 30%);
+	color: transparent;
+}
+
+.mirror mark.current {
+	background-color: rgb(255 170 0 / 70%);
+}
+
+.findBar {
+	position: absolute;
+	top: 8px;
+	right: 24px;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	width: 340px;
+	padding: 8px;
+	border: 1px solid #3a3a3a;
+	border-radius: 8px;
+	background-color: #2b2b2b;
+	box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+}
+
+.findRow {
+	display: flex;
+	gap: 4px;
+	align-items: center;
+}
+
+.findRow input {
+	flex: 1;
+	min-width: 0;
+	height: 30px;
+	padding: 0 8px;
+	border: 1px solid #444;
+	border-bottom-color: #60cdff;
+	border-radius: 4px;
+	background-color: #1f1f1f;
+	color: #fff;
+	outline: none;
+	font: inherit;
+	font-size: 0.8rem;
+	user-select: text;
+}
+
+.findRow button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 30px;
+	height: 30px;
+	border: none;
+	border-radius: 4px;
+	background: none;
+	color: #fff;
+	font: inherit;
+	font-size: 0.75rem;
+	cursor: pointer;
+}
+
+.findRow button:hover,
+.findRow button[aria-pressed='true'] {
+	background-color: #3a3a3a;
+}
+
+.findRow .textButton {
+	padding: 0 8px;
+	background-color: #383838;
+}
+
+.findStatus {
+	color: #ff99a4;
+	font-size: 0.75rem;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-bottom: 10px;
+	font-size: 0.8rem;
+}
+
+.field input,
+.field select {
+	height: 32px;
+	padding: 0 8px;
+	border: 1px solid #444;
+	border-bottom-color: #60cdff;
+	border-radius: 4px;
+	background-color: #1f1f1f;
+	color: #fff;
+	outline: none;
+	font: inherit;
+	user-select: text;
+}
+
+.fieldError {
+	color: #ff99a4;
+}
+
+.fontPreview {
+	overflow: hidden;
+	max-width: 18rem;
+	color: #ddd;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .footer {

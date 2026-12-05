@@ -24,7 +24,14 @@ export const metadata = pageMetadata({
 });
 
 const png = (icon: string) => (
-	<Image src={`/icons/${icon}/${icon}.png`} alt="" width={16} height={16} />
+	// Full size: View › Large icons scales it up.
+	<Image
+		src={`/icons/${icon}/${icon}.png`}
+		alt=""
+		width={16}
+		height={16}
+		unoptimized
+	/>
 );
 
 // Picked from the stacks and hosts used across my projects (lib/projects.ts).

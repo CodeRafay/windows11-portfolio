@@ -12,6 +12,7 @@ import {
 	useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { LuCheck } from 'react-icons/lu';
 import { TASKBAR_HEIGHT } from '../../../lib/windows';
 import styles from './ContextMenu.module.css';
 
@@ -23,6 +24,10 @@ export type MenuItem =
 			disabled?: boolean;
 			/** The jump-list header (the app itself) is bold, as in Windows. */
 			bold?: boolean;
+			/** Keyboard shortcut shown on the right, e.g. "Ctrl+S". */
+			shortcut?: string;
+			/** Shows a check mark, for toggles and the current choice. */
+			checked?: boolean;
 	  }
 	| 'separator';
 
@@ -33,9 +38,18 @@ export type MenuRequest = {
 	/**
 	 * 'pointer' opens at (x, y) and flips at the edges, never covering the
 	 * taskbar. 'above' centres on x and ends just above y, for taskbar
-	 * jump lists.
+	 * jump lists. 'below' hangs from (x, y), for menu bars and command bars.
 	 */
-	placement?: 'pointer' | 'above';
+	placement?: 'pointer' | 'above' | 'below';
+	/**
+	 * The button that opened the menu. Pressing it again is left to its own
+	 * click handler (to toggle the menu) instead of counting as outside.
+	 */
+	owner?: Element | null;
+	/** Menu bars: Left/Right move to the neighbouring menu. */
+	onArrow?: (direction: -1 | 1) => void;
+	/** Lets a menu bar tell which of its menus is open. */
+	id?: string;
 };
 
 const EDGE = 8;
@@ -65,6 +79,8 @@ function ContextMenu({
 	y,
 	items,
 	placement = 'pointer',
+	owner,
+	onArrow,
 	onClose,
 }: MenuRequest & { onClose: () => void }) {
 	const ref = useRef<HTMLDivElement>(null);
@@ -74,7 +90,7 @@ function ContextMenu({
 
 	const enabledItems = () => [
 		...(ref.current?.querySelectorAll<HTMLButtonElement>(
-			'[role="menuitem"]:not([aria-disabled="true"])',
+			'[role^="menuitem"]:not([aria-disabled="true"])',
 		) ?? []),
 	];
 
@@ -97,13 +113,17 @@ function ContextMenu({
 			placement === 'above'
 				? x - width / 2
 				: x + width > right
-					? x - width
+					? placement === 'below'
+						? right - width
+						: x - width
 					: x;
 		let top =
 			placement === 'above'
 				? y - height - EDGE
 				: y + height > bottom
-					? y - height
+					? placement === 'below'
+						? bottom - height
+						: y - height
 					: y;
 		left = Math.max(EDGE, Math.min(left, right - width));
 		top = Math.max(EDGE, Math.min(top, bottom - height));
@@ -112,6 +132,13 @@ function ContextMenu({
 		el.style.visibility = 'visible';
 		enabledItems()[0]?.focus({ preventScroll: true });
 	}, [x, y, placement]);
+
+	// Choices that have their own icon (View › Large icons) show the current
+	// one with a dot in a column before the icons, like Windows 11.
+	const radio = items.some(
+		(item) =>
+			item !== 'separator' && item.icon && item.checked !== undefined,
+	);
 
 	const close = useCallback(
 		(restoreFocus: boolean) => {
@@ -125,7 +152,10 @@ function ContextMenu({
 	// Anything that moves attention elsewhere closes the menu, like Windows.
 	useEffect(() => {
 		const onPointerDown = (e: PointerEvent) => {
-			if (!ref.current?.contains(e.target as Node)) onClose();
+			const target = e.target as Node;
+			if (ref.current?.contains(target) || owner?.contains(target))
+				return;
+			onClose();
 		};
 		document.addEventListener('pointerdown', onPointerDown, true);
 		document.addEventListener('wheel', onClose, {
@@ -140,7 +170,7 @@ function ContextMenu({
 			window.removeEventListener('blur', onClose);
 			window.removeEventListener('resize', onClose);
 		};
-	}, [onClose]);
+	}, [onClose, owner]);
 
 	useEffect(() => {
 		if (pathname !== openedOn.current) onClose();
@@ -156,6 +186,8 @@ function ContextMenu({
 		else if (e.key === 'Home') focus(0);
 		else if (e.key === 'End') focus(-1);
 		else if (e.key === 'Escape' || e.key === 'Tab') close(true);
+		else if (onArrow && (e.key === 'ArrowLeft' || e.key === 'ArrowRight'))
+			onArrow(e.key === 'ArrowLeft' ? -1 : 1);
 		else return;
 		e.preventDefault();
 		e.stopPropagation();
@@ -184,20 +216,37 @@ function ContextMenu({
 					<button
 						key={i}
 						type="button"
-						role="menuitem"
+						role={
+							item.checked === undefined
+								? 'menuitem'
+								: 'menuitemcheckbox'
+						}
 						tabIndex={-1}
 						className={`${styles.item} ${item.bold ? styles.bold : ''}`}
 						aria-disabled={item.disabled || undefined}
+						aria-checked={item.checked}
 						onClick={() => {
 							if (item.disabled) return;
 							close(true);
 							item.onSelect();
 						}}
 					>
+						{radio && (
+							<span className={styles.radio} aria-hidden>
+								{item.icon && item.checked && (
+									<span className={styles.dot} />
+								)}
+							</span>
+						)}
 						<span className={styles.icon} aria-hidden>
-							{item.icon}
+							{item.icon ?? (item.checked ? <LuCheck /> : null)}
 						</span>
-						{item.label}
+						<span className={styles.label}>{item.label}</span>
+						{item.shortcut && (
+							<span className={styles.shortcut}>
+								{item.shortcut}
+							</span>
+						)}
 					</button>
 				),
 			)}
@@ -229,10 +278,14 @@ export function useContextMenu() {
 			y={menu.y}
 			items={menu.items}
 			placement={menu.placement}
+			owner={menu.owner}
+			onArrow={menu.onArrow}
 			onClose={close}
 		/>
 	) : null;
-	return { open, close, element };
+	/** Which menu is open (its `id`), for menu bars. */
+	const openId = menu?.id ?? null;
+	return { open, close, element, openId };
 }
 
 export default ContextMenu;

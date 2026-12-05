@@ -21,13 +21,23 @@ function DesktopFolder() {
 					draggable={false}
 				>
 					<div className={styles.listItemName}>
-						<Image src={item.icon} alt="" width={16} height={16} />
+						{/* Full size: View › Large icons scales it up. */}
+						<Image
+							src={item.icon}
+							alt=""
+							width={16}
+							height={16}
+							unoptimized
+						/>
 						<p>
 							{item.name}
 							{item.extension}
 						</p>
 					</div>
-					<p className={styles.listItemDateModified}>
+					<p
+						className={styles.listItemDateModified}
+						data-sort={new Date(item.modified).getTime()}
+					>
 						{formatFileDate(item.modified)}
 					</p>
 					<p className={styles.listItemType}>{item.type}</p>

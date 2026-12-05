@@ -14,21 +14,29 @@ import {
 	LuArrowLeft,
 	LuArrowRight,
 	LuArrowUp,
+	LuArrowLeftRight,
 	LuArrowUpDown,
+	LuChevronDown,
+	LuChevronUp,
 	LuCirclePlus,
 	LuClipboard,
 	LuCopy,
 	LuEllipsis,
 	LuFolderOpen,
 	LuGrid2X2,
+	LuInfo,
 	LuLayoutDashboard,
 	LuLayoutList,
 	LuLink,
 	LuList,
+	LuListChecks,
+	LuListX,
 	LuMonitor,
 	LuPanelRight,
+	LuPin,
 	LuRotateCw,
 	LuScissors,
+	LuSettings,
 	LuShare,
 	LuSquare,
 	LuSquareSplitHorizontal,
@@ -36,8 +44,10 @@ import {
 	LuTableProperties,
 	LuTextCursorInput,
 	LuTrash2,
+	LuUndo2,
 } from 'react-icons/lu';
 import { useOpenInTerminal } from '../../../hooks/useWindowManager';
+import { DESKTOP_PATH } from '../../../lib/desktop';
 import { parentOf } from '../../../lib/explorer';
 import { useWindowStore } from '../../../store/windows';
 import {
@@ -46,13 +56,23 @@ import {
 	useContextMenu,
 } from '../../modules/ContextMenu/ContextMenu';
 import DraggableWindow from '../../utils/DraggableWindow/DraggableWindow';
+import { DialogPortal } from '../ConfirmDialog/ConfirmDialog';
+import Dialog from '../Dialog/Dialog';
 import { terminalPathFor } from '../Terminal/fs';
 import AddressBar from './AddressBar';
-import CommandMenu, { type MenuEntry } from './CommandMenu';
+import CommandMenu from './CommandMenu';
 import styles from './FileExplorer.module.css';
 import { clearHighlight, filterItems, ITEMS } from './search';
 import SearchBox from './SearchBox';
 import Sidebar from './Sidebar';
+import {
+	type Sort,
+	sortItems,
+	usePref,
+	type View,
+	VIEWS,
+	writePref,
+} from './view';
 
 export type Column = { label: string; width: string; align?: 'right' };
 
@@ -76,52 +96,32 @@ const menuImage = (src: string) => (
 	<Image src={src} alt="" width={16} height={16} />
 );
 
-const NEW_MENU: MenuEntry[] = [
-	{ label: 'Folder', icon: menuImage('/icons/folder/folder.png') },
-	'separator',
-	{ label: 'Shortcut', icon: menuImage('/icons/shortcut/shortcut.png') },
-	{ label: 'Text Document', icon: menuImage('/icons/notes/notes.png') },
-];
+const VIEW_KEY = 'explorer-view';
+const PANE_KEY = 'explorer-details-pane';
 
-const SORT_MENU: MenuEntry[] = [
-	{ label: 'Name', checked: true },
-	{ label: 'Date modified' },
-	{ label: 'Type' },
-	{ label: 'Size' },
-	'separator',
-	{ label: 'Ascending', checked: true },
-	{ label: 'Descending' },
-	'separator',
-	{ label: 'Group by', submenu: true },
-];
+const VIEW_ITEMS: Record<View, { label: string; icon: ReactNode }> = {
+	'extra-large': { label: 'Extra large icons', icon: <LuSquare /> },
+	large: { label: 'Large icons', icon: <LuSquare /> },
+	medium: { label: 'Medium icons', icon: <LuSquare /> },
+	small: { label: 'Small icons', icon: <LuGrid2X2 /> },
+	list: { label: 'List', icon: <LuList /> },
+	details: { label: 'Details', icon: <LuTableProperties /> },
+	tiles: { label: 'Tiles', icon: <LuLayoutList /> },
+	content: { label: 'Content', icon: <LuLayoutDashboard /> },
+};
 
-const viewMenu = (details: boolean): MenuEntry[] => [
-	{ label: 'Extra large icons', icon: <LuSquare /> },
-	{ label: 'Large icons', icon: <LuSquare />, checked: !details },
-	{ label: 'Medium icons', icon: <LuSquare /> },
-	{ label: 'Small icons', icon: <LuGrid2X2 /> },
-	{ label: 'List', icon: <LuList /> },
-	{ label: 'Details', icon: <LuTableProperties />, checked: details },
-	{ label: 'Tiles', icon: <LuLayoutList /> },
-	{ label: 'Content', icon: <LuLayoutDashboard /> },
-	'separator',
-	{ label: 'Details pane', icon: <LuPanelRight /> },
-	{ label: 'Preview pane', icon: <LuSquareSplitHorizontal /> },
-	'separator',
-	{ label: 'Show', submenu: true },
-];
+// The folder the terminal calls ~, e.g. C:\Users\<name>.
+const USER_DIR = DESKTOP_PATH.replace(/\\Desktop$/, '');
 
-const MORE_MENU: MenuEntry[] = [
-	{ label: 'Undo' },
-	{ label: 'Pin to Home' },
-	'separator',
-	{ label: 'Select all' },
-	{ label: 'Select none' },
-	{ label: 'Invert selection' },
-	'separator',
-	{ label: 'Properties' },
-	{ label: 'Options' },
-];
+/** The folder that holds this one, as Windows writes it, if it has a path. */
+const locationOf = (route: string) => {
+	const path = terminalPathFor(route);
+	if (!path) return null;
+	const full = path.replace(/^~/, USER_DIR).replaceAll('/', '\\');
+	return full.slice(0, full.lastIndexOf('\\'));
+};
+
+const noop = () => {};
 
 // Clipboard and file commands; greyed out because nothing is ever selected.
 const EDIT_COMMANDS = [
@@ -149,6 +149,8 @@ type Props = {
 	/** Shown in the status bar; omit when the count isn't meaningful. */
 	itemCount?: number;
 	component?: ReactNode;
+	/** More › Select all / none / Invert, for folders with a selection. */
+	selection?: { all: () => void; none: () => void; invert: () => void };
 };
 
 function FileExplorer(props: Props) {
@@ -180,20 +182,157 @@ function FileExplorer(props: Props) {
 	const [matches, setMatches] = useState(0);
 	const content = useRef<HTMLDivElement>(null);
 	const searchInput = useRef<HTMLInputElement>(null);
-	const session = useWindowStore((s) => s.windows.fileExplorer.session);
+	const { session, open, minimized } = useWindowStore(
+		(s) => s.windows.fileExplorer,
+	);
+	// Sorting and dialogs belong to the folder view too.
+	const [sort, setSort] = useState<Sort | null>(null);
+	const [dialog, setDialog] = useState<'denied' | 'properties' | null>(null);
 	const [searchSession, setSearchSession] = useState(session);
 	if (session !== searchSession) {
 		setSearchSession(session);
 		setQuery('');
+		setSort(null);
+		setDialog(null);
 	}
 	const searching = query.trim() !== '';
+
+	// The layout is a per-browser preference, like Windows remembering it.
+	// Folders shown as a grid of tiles (Home, This PC, Pictures) keep theirs.
+	const listFolder = props.topNav;
+	const savedView = usePref<View>(VIEW_KEY, 'details', VIEWS);
+	const view: View = listFolder ? savedView : 'large';
+	const setView = (next: View) => listFolder && writePref(VIEW_KEY, next);
+	const detailsPane = usePref(PANE_KEY, 'off', ['on', 'off']) === 'on';
+	const columns = props.columns ?? DEFAULT_COLUMNS;
 
 	// Re-runs when the folder's content changes too (Recycle Bin, Desktop).
 	useEffect(() => {
 		if (!content.current) return;
 		setMatches(filterItems(content.current, query));
 	}, [query, props.component]);
+	useEffect(() => {
+		if (!content.current) return;
+		const labels = props.topNav
+			? (props.columns ?? DEFAULT_COLUMNS).map((c) => c.label)
+			: ['Name'];
+		sortItems(content.current, sort, labels);
+	}, [sort, props.component, props.columns, props.topNav]);
 	useEffect(() => clearHighlight, []);
+
+	// Column headers: a second click on the same one reverses the order.
+	const sortByHeader = (column: string) =>
+		setSort({
+			column,
+			descending: sort?.column === column && !sort.descending,
+		});
+	const sortColumns = listFolder ? columns.map((c) => c.label) : ['Name'];
+
+	const denied = () => setDialog('denied');
+	const newMenu: MenuItem[] = [
+		{
+			label: 'Folder',
+			icon: menuImage('/icons/folder/folder.png'),
+			onSelect: denied,
+		},
+		'separator',
+		{
+			label: 'Shortcut',
+			icon: menuImage('/icons/shortcut/shortcut.png'),
+			onSelect: denied,
+		},
+		{
+			label: 'Text Document',
+			icon: menuImage('/icons/notes/notes.png'),
+			onSelect: denied,
+		},
+	];
+
+	const sortMenu: MenuItem[] = [
+		...sortColumns.map((column) => ({
+			label: column,
+			checked: sort?.column === column,
+			onSelect: () =>
+				setSort({ column, descending: sort?.descending ?? false }),
+		})),
+		'separator',
+		...[false, true].map((descending) => ({
+			label: descending ? 'Descending' : 'Ascending',
+			checked: !!sort && sort.descending === descending,
+			onSelect: () =>
+				setSort({ column: sort?.column ?? 'Name', descending }),
+		})),
+	];
+
+	const viewMenu: MenuItem[] = [
+		...VIEWS.map((v) => ({
+			...VIEW_ITEMS[v],
+			checked: view === v,
+			disabled: !listFolder && view !== v,
+			onSelect: () => setView(v),
+		})),
+		'separator',
+		{
+			label: 'Details pane',
+			icon: <LuPanelRight />,
+			checked: detailsPane,
+			onSelect: () => writePref(PANE_KEY, detailsPane ? 'off' : 'on'),
+		},
+		{
+			label: 'Preview pane',
+			icon: <LuSquareSplitHorizontal />,
+			disabled: true,
+			onSelect: noop,
+		},
+	];
+
+	// What Windows offers with nothing selected; selection commands work
+	// where the folder has a selection (Recycle Bin).
+	const select = props.selection;
+	const moreMenu: MenuItem[] = [
+		{ label: 'Undo', icon: <LuUndo2 />, disabled: true, onSelect: noop },
+		{
+			label: 'Pin to Home',
+			icon: <LuPin />,
+			disabled: true,
+			onSelect: noop,
+		},
+		'separator',
+		{
+			label: 'Select all',
+			icon: <LuListChecks />,
+			disabled: !select,
+			onSelect: () => select?.all(),
+		},
+		{
+			label: 'Select none',
+			icon: <LuListX />,
+			disabled: !select,
+			onSelect: () => select?.none(),
+		},
+		{
+			label: 'Invert selection',
+			icon: <LuArrowLeftRight />,
+			disabled: !select,
+			onSelect: () => select?.invert(),
+		},
+		'separator',
+		{
+			label: 'Properties',
+			icon: <LuInfo />,
+			onSelect: () => setDialog('properties'),
+		},
+		{
+			label: 'Options',
+			icon: <LuSettings />,
+			disabled: true,
+			onSelect: noop,
+		},
+	];
+
+	const location = locationOf(explorerPath);
+	const total = props.itemCount ?? 0;
+	const totalLabel = `${total} ${total === 1 ? 'item' : 'items'}`;
 
 	const itemCount = searching
 		? matches
@@ -264,6 +403,13 @@ function FileExplorer(props: Props) {
 			e.preventDefault();
 			searchInput.current?.focus();
 			searchInput.current?.select();
+			return;
+		}
+		// Ctrl+Shift+1..8 pick a layout, in View menu order.
+		const digit = /^Digit([1-8])$/.exec(e.code);
+		if ((e.ctrlKey || e.metaKey) && e.shiftKey && digit && listFolder) {
+			e.preventDefault();
+			setView(VIEWS[Number(digit[1]) - 1]);
 		}
 	};
 
@@ -325,7 +471,7 @@ function FileExplorer(props: Props) {
 					<CommandMenu
 						icon={<LuCirclePlus />}
 						label="New"
-						items={NEW_MENU}
+						items={newMenu}
 						disabled={props.readOnly}
 					/>
 					<span className={styles.divider} />
@@ -345,12 +491,12 @@ function FileExplorer(props: Props) {
 					<CommandMenu
 						icon={<LuArrowUpDown />}
 						label="Sort"
-						items={SORT_MENU}
+						items={sortMenu}
 					/>
 					<CommandMenu
 						icon={<LuMonitor />}
 						label="View"
-						items={viewMenu(props.topNav)}
+						items={viewMenu}
 					/>
 					{props.toolbarActions && (
 						<>
@@ -362,6 +508,8 @@ function FileExplorer(props: Props) {
 									className={styles.textCommand}
 									onClick={action.onClick}
 									disabled={action.disabled}
+									aria-label={action.label}
+									title={action.label}
 								>
 									{action.icon}
 									<span>{action.label}</span>
@@ -373,11 +521,17 @@ function FileExplorer(props: Props) {
 					<CommandMenu
 						icon={<LuEllipsis />}
 						ariaLabel="See more"
-						items={MORE_MENU}
+						items={moreMenu}
 					/>
 					<button
 						type="button"
-						className={`${styles.textCommand} ${styles.details}`}
+						className={`${styles.textCommand} ${styles.details} ${detailsPane ? styles.pressed : ''}`}
+						aria-pressed={detailsPane}
+						aria-label="Details pane"
+						title="Details pane"
+						onClick={() =>
+							writePref(PANE_KEY, detailsPane ? 'off' : 'on')
+						}
 					>
 						<LuPanelRight />
 						<span>Details</span>
@@ -387,27 +541,52 @@ function FileExplorer(props: Props) {
 				<div className={styles.body}>
 					<Sidebar currentPath={explorerPath} />
 					<main className={styles.content}>
-						{props.topNav && (
+						{props.topNav && view === 'details' && (
 							<div className={styles.columns}>
-								{(props.columns ?? DEFAULT_COLUMNS).map(
-									(column) => (
-										<div
-											key={column.label}
-											style={{
-												width: column.width,
-												textAlign: column.align,
-											}}
-										>
-											<p>{column.label}</p>
-										</div>
-									),
-								)}
+								{columns.map((column) => (
+									<button
+										key={column.label}
+										type="button"
+										style={{
+											width: column.width,
+											justifyContent:
+												column.align === 'right'
+													? 'flex-end'
+													: undefined,
+										}}
+										onClick={() =>
+											sortByHeader(column.label)
+										}
+										aria-sort={
+											sort?.column === column.label
+												? sort.descending
+													? 'descending'
+													: 'ascending'
+												: undefined
+										}
+									>
+										{sort?.column === column.label && (
+											<span
+												className={styles.sortArrow}
+												aria-hidden
+											>
+												{sort.descending ? (
+													<LuChevronDown />
+												) : (
+													<LuChevronUp />
+												)}
+											</span>
+										)}
+										<p>{column.label}</p>
+									</button>
+								))}
 							</div>
 						)}
 						<div
 							className={styles.child}
 							ref={content}
 							onContextMenu={onContentMenu}
+							data-view={listFolder ? view : undefined}
 						>
 							{props.component || (
 								<p className={styles.emptyFolder}>
@@ -421,6 +600,34 @@ function FileExplorer(props: Props) {
 							)}
 						</div>
 					</main>
+					{detailsPane && (
+						<aside
+							className={styles.detailsPane}
+							aria-label="Details"
+						>
+							<Image
+								src={iconSrc}
+								alt=""
+								width={64}
+								height={64}
+								unoptimized
+							/>
+							<h2>{props.folder}</h2>
+							{props.itemCount !== undefined && (
+								<p>{totalLabel}</p>
+							)}
+							<dl>
+								<dt>Type</dt>
+								<dd>File folder</dd>
+								{location && (
+									<>
+										<dt>Location</dt>
+										<dd>{location}</dd>
+									</>
+								)}
+							</dl>
+						</aside>
+					)}
 				</div>
 
 				<footer className={styles.statusBar}>
@@ -429,21 +636,80 @@ function FileExplorer(props: Props) {
 							`${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
 					</p>
 					<div className={styles.viewToggles}>
-						<span
-							className={props.topNav ? styles.activeView : ''}
-							title="Details"
-						>
-							<LuTableProperties />
-						</span>
-						<span
-							className={props.topNav ? '' : styles.activeView}
-							title="Large icons"
-						>
-							<LuSquare />
-						</span>
+						{(['details', 'large'] as const).map((v) => (
+							<button
+								key={v}
+								type="button"
+								className={view === v ? styles.activeView : ''}
+								title={VIEW_ITEMS[v].label}
+								aria-label={VIEW_ITEMS[v].label}
+								aria-pressed={view === v}
+								disabled={!listFolder}
+								onClick={() => setView(v)}
+							>
+								{VIEW_ITEMS[v].icon}
+							</button>
+						))}
 					</div>
 				</footer>
 				{menu.element}
+				{dialog && open && !minimized && (
+					<DialogPortal>
+						{dialog === 'denied' ? (
+							<Dialog
+								title="Destination Folder Access Denied"
+								icon="/icons/error/error.png"
+								onClose={() => setDialog(null)}
+								buttons={[
+									{
+										label: 'OK',
+										onClick: () => setDialog(null),
+										primary: true,
+									},
+								]}
+							>
+								<p>
+									You need permission to perform this action.
+								</p>
+								<p>
+									This portfolio&apos;s folders are read-only.
+								</p>
+							</Dialog>
+						) : (
+							<Dialog
+								title={`${props.folder} Properties`}
+								icon={iconSrc}
+								onClose={() => setDialog(null)}
+								buttons={[
+									{
+										label: 'OK',
+										onClick: () => setDialog(null),
+										primary: true,
+									},
+								]}
+							>
+								<dl className={styles.properties}>
+									<dt>Name:</dt>
+									<dd>{props.folder}</dd>
+									<dt>Type:</dt>
+									<dd>File folder</dd>
+									{location && (
+										<>
+											<dt>Location:</dt>
+											<dd>{location}</dd>
+										</>
+									)}
+									{props.itemCount !== undefined && (
+										<>
+											<dt>Contains:</dt>
+											<dd>{totalLabel}</dd>
+										</>
+									)}
+								</dl>
+							</Dialog>
+						)}
+					</DialogPortal>
+				)}
 			</div>
 		</DraggableWindow>
 	);

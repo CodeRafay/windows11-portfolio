@@ -62,7 +62,10 @@ async function Projects() {
 								></Image>
 								<p>{project.name}</p>
 							</div>
-							<p className={styles.listItemDateModified}>
+							<p
+								className={styles.listItemDateModified}
+								data-sort={Date.parse(project.updated_at)}
+							>
 								{getDate(project.updated_at)}
 							</p>
 							<p className={styles.listItemType}>Shortcut</p>
