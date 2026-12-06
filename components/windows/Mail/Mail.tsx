@@ -82,7 +82,7 @@ function Mail() {
 			topIcon={
 				<Image
 					src={WINDOWS.mail.icon}
-					alt="ico"
+					alt=""
 					width={18}
 					height={18}
 				/>

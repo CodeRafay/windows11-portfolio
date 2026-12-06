@@ -41,7 +41,7 @@ function Bluescreen({ errorCode }: Props) {
 						<Image
 							src="/images/windowsErrorQR.svg"
 							unoptimized
-							alt="svg"
+							alt="QR code"
 							width={140}
 							height={140}
 						></Image>

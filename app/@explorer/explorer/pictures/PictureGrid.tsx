@@ -23,7 +23,7 @@ function PictureGrid({ data }: { data: PictureType[] }) {
 						<div className={styles.imageWrapper}>
 							<Image
 								src={image.url}
-								alt="icon"
+								alt=""
 								width={100}
 								height={100}
 								style={{

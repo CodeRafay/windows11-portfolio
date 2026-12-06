@@ -31,7 +31,7 @@ function ThisPC() {
 						<div>
 							<Image
 								src="/icons/desktop/desktop.png"
-								alt="icon"
+								alt=""
 								width={50}
 								height={50}
 							/>
@@ -50,7 +50,7 @@ function ThisPC() {
 						<div>
 							<Image
 								src="/icons/downloads/downloads.png"
-								alt="icon"
+								alt=""
 								width={50}
 								height={50}
 							/>
@@ -70,7 +70,7 @@ function ThisPC() {
 						<div>
 							<Image
 								src="/icons/documents/documents.png"
-								alt="icon"
+								alt=""
 								width={50}
 								height={50}
 							/>
@@ -90,7 +90,7 @@ function ThisPC() {
 						<div>
 							<Image
 								src="/icons/pictures/pictures.png"
-								alt="icon"
+								alt=""
 								width={50}
 								height={50}
 							/>
@@ -110,7 +110,7 @@ function ThisPC() {
 						<div>
 							<Image
 								src="/icons/videos/videos.png"
-								alt="icon"
+								alt=""
 								width={50}
 								height={50}
 							/>
@@ -130,7 +130,7 @@ function ThisPC() {
 						<div>
 							<Image
 								src="/icons/music/music.png"
-								alt="icon"
+								alt=""
 								width={50}
 								height={50}
 							/>
@@ -153,7 +153,7 @@ function ThisPC() {
 						<div>
 							<Image
 								src="/icons/drives/c.png"
-								alt="icon"
+								alt=""
 								width={50}
 								height={50}
 							/>
@@ -168,7 +168,7 @@ function ThisPC() {
 						<div>
 							<Image
 								src="/icons/drives/d.png"
-								alt="icon"
+								alt=""
 								width={50}
 								height={50}
 							/>

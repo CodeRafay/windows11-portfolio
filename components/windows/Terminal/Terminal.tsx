@@ -314,7 +314,7 @@ function Terminal() {
 			topIcon={
 				<Image
 					src={`/icons/terminal/terminal.png`}
-					alt="ico"
+					alt=""
 					width={20}
 					height={20}
 				/>

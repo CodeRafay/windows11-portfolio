@@ -98,7 +98,9 @@ function ContextMenu({
 	useLayoutEffect(() => {
 		const el = ref.current;
 		if (!el) return;
-		returnFocus.current = document.activeElement as HTMLElement | null;
+		// Only the first run: a re-run (Strict Mode, or a moved menu) would see
+		// focus already on the menu's own first item.
+		returnFocus.current ??= document.activeElement as HTMLElement | null;
 		// Layout size, not getBoundingClientRect: the scale-in animation
 		// would make the menu measure a little small.
 		const width = el.offsetWidth;

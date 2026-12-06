@@ -25,7 +25,9 @@
 	align-items: center;
 	justify-content: center;
 	padding: 8px;
+	border: none;
 	border-radius: 5px;
+	background-color: transparent;
 	cursor: pointer;
 	transition: background-color 0.15s ease-in-out;
 }

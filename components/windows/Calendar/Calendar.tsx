@@ -193,7 +193,7 @@ function Calendar() {
 			topIcon={
 				<Image
 					src={WINDOWS.calendar.icon}
-					alt="ico"
+					alt=""
 					width={18}
 					height={18}
 				/>

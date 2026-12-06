@@ -27,7 +27,7 @@ function MediaPlayer() {
 			topIcon={
 				<Image
 					src={mediaIcon(media.kind)}
-					alt="ico"
+					alt=""
 					width={20}
 					height={20}
 				/>
@@ -37,7 +37,7 @@ function MediaPlayer() {
 				{media.kind === 'picture' ? (
 					<Image
 						src={media.item.url}
-						alt="icon"
+						alt={`${item.filename.slice(0, -7)}.${item.format}`}
 						fill
 						sizes="860px"
 						style={{ objectFit: 'contain' }}

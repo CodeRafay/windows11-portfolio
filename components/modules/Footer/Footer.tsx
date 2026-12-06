@@ -224,19 +224,22 @@ function Footer() {
 		<>
 			<div className={styles.container} onContextMenu={openTaskbarMenu}>
 				<section className={styles.iconContainer}>
-					<div
+					<button
+						type="button"
 						className={`${styles.icon} windowsIcon`}
 						onClick={() => handleWinMenu()}
 						onContextMenu={openStartMenu}
+						aria-label="Start"
+						aria-expanded={winMenu}
 					>
 						<Image
 							src={'/icons/windows/windows.png'}
 							width={25}
 							height={25}
-							alt="logo"
+							alt=""
 							className="windowsIcon"
 						/>
-					</div>
+					</button>
 					{PINNED.map((app) => (
 						<TaskbarItem
 							key={app.name}

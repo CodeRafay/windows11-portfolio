@@ -159,7 +159,11 @@ function WindowsMenu({ winMenu, handleWinMenu }: Props) {
 			e.preventDefault();
 			if (searching) setQuery('');
 			else if (view !== 'home') setView('home');
-			else return handleWinMenu();
+			else {
+				// Hand keyboard focus back to the Start button that opened the menu.
+				document.querySelector<HTMLElement>('button.windowsIcon')?.focus();
+				return handleWinMenu();
+			}
 			input.current?.focus();
 			return;
 		}

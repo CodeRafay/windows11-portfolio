@@ -23,7 +23,7 @@ function VideoGrid({ data }: { data: VideoType[] }) {
 						<div className={styles.imageWrapper}>
 							<Image
 								src={video.thumbnail}
-								alt="icon"
+								alt=""
 								width={100}
 								height={100}
 								style={{

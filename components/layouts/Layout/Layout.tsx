@@ -1,6 +1,8 @@
 'use client';
 
+import { useViewport } from '../../../hooks/useViewport';
 import { useRouteSync } from '../../../hooks/useWindowManager';
+import { useVisitor } from '../../../store/visitor';
 import { MobileFallback } from '../../mobile/MobileView';
 import Footer from '../../modules/Footer/Footer';
 import Icons from '../../modules/Icons/Icons';
@@ -36,12 +38,17 @@ function Layout({
 	mail,
 }: Props) {
 	useRouteSync();
+	const visitor = useVisitor();
+	const { width } = useViewport();
+	// While the lock screen shows, keyboard and screen readers can't reach the
+	// desktop behind it. Phones never show it (same 880px as the CSS below).
+	const locked = visitor === null && width > 880;
 
 	// Phones get the server-rendered <main> pages (components/mobile) instead
 	// of the desktop; Layout.module.css hides everything else below 880px.
 	return (
 		<>
-			<div className={`${styles.container} layout`}>
+			<div className={`${styles.container} layout`} inert={locked}>
 				{children}
 				{explorer}
 				{notepad}
@@ -54,9 +61,11 @@ function Layout({
 				<Widget />
 				<MobileFallback />
 			</div>
-			<div className={styles.desktopOnly}>
+			<div className={styles.desktopOnly} inert={locked}>
 				<Footer />
 				<Personalize />
+			</div>
+			<div className={styles.desktopOnly}>
 				<LockScreen />
 			</div>
 		</>

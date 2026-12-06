@@ -779,7 +779,7 @@ function Notepad({ fileName: firstName, initialText }: Props) {
 			windowId="notepad"
 			tabbed
 			topTitle={dirty ? `*${doc.name}` : doc.name}
-			topIcon={<Image src={ICON} alt="ico" width={20} height={20} />}
+			topIcon={<Image src={ICON} alt="" width={20} height={20} />}
 			tabs={{
 				tabs: docs.map((d) => ({
 					id: d.id,

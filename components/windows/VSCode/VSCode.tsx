@@ -307,7 +307,7 @@ function VSCode() {
 			topIcon={
 				<Image
 					src={WINDOWS.vscode.icon}
-					alt="ico"
+					alt=""
 					width={18}
 					height={18}
 				/>
