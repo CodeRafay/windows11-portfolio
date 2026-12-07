@@ -149,7 +149,11 @@ function ThisPC() {
 				</div>
 
 				<div className={styles.wrapper}>
-					<div className={`${styles.item} ${styles.disk}`}>
+					<Link
+						href="/explorer/drives/C"
+						className={`${styles.item} ${styles.disk}`}
+						draggable={false}
+					>
 						<div>
 							<Image
 								src="/icons/drives/c.png"
@@ -163,8 +167,12 @@ function ThisPC() {
 							<span className={styles.progressBar} />
 							<p>85.8 GB free of 222 GB</p>
 						</div>
-					</div>
-					<div className={`${styles.item} ${styles.disk}`}>
+					</Link>
+					<Link
+						href="/explorer/drives/D"
+						className={`${styles.item} ${styles.disk}`}
+						draggable={false}
+					>
 						<div>
 							<Image
 								src="/icons/drives/d.png"
@@ -178,7 +186,7 @@ function ThisPC() {
 							<span className={styles.progressBar} />
 							<p>393 GB free of 465 GB</p>
 						</div>
-					</div>
+					</Link>
 				</div>
 			</>
 		);

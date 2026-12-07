@@ -21,7 +21,7 @@ export const HOME: NavItem = {
 	icon: '/icons/quickaccess/quickaccess.png',
 };
 
-const DRIVES: NavItem[] = [
+export const DRIVES: NavItem[] = [
 	{
 		label: '250GB SSD (C:)',
 		href: '/explorer/drives/C',
