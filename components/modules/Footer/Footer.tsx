@@ -19,7 +19,7 @@ import {
 } from '../../../hooks/useWindowManager';
 import { DISCORD_ID, GITHUB_USER } from '../../../lib/metadata';
 import { WINDOWS, type WindowId } from '../../../lib/windows';
-import { lock } from '../../../store/visitor';
+import { lock, useVisitor } from '../../../store/visitor';
 import { openPersonalize } from '../../../store/wallpaper';
 import { useWindowStore } from '../../../store/windows';
 import {
@@ -73,8 +73,14 @@ const PINNED: PinnedApp[] = [
 
 function Footer() {
 	const [winMenu, setWinMenu] = useState(false);
-	const { taskbarClick, launch, minimizeWindow, closeWindow, showDesktop } =
-		useWindowActions();
+	const {
+		activate,
+		taskbarClick,
+		launch,
+		minimizeWindow,
+		closeWindow,
+		showDesktop,
+	} = useWindowActions();
 	const openRoute = useOpenRoute();
 	const menu = useContextMenu();
 
@@ -93,6 +99,50 @@ function Footer() {
 	const handleWinMenu = () => {
 		setWinMenu(!winMenu);
 	};
+
+	// Windows itself keeps Alt+Tab, and the Win key also opens the real Start,
+	// so windows get Alt shortcuts instead. Esc is handled inside Start.
+	const locked = useVisitor() === null;
+	useEffect(() => {
+		if (locked) return;
+		let metaAlone = false;
+		const onKeyDown = (e: KeyboardEvent) => {
+			metaAlone = e.key === 'Meta';
+			if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+			const { windows, focused } = useWindowStore.getState();
+			if (e.code === 'Backquote') {
+				// Back-most window to the front, so repeats cycle through all.
+				const open = taskbarOrder.filter((id) => windows[id].open);
+				if (!open.length) return;
+				activate(
+					open.reduce((a, b) =>
+						windows[a].z <= windows[b].z ? a : b,
+					),
+				);
+			} else if (e.code === 'KeyW' && focused) closeWindow(focused);
+			else if (e.code === 'KeyM' && focused) minimizeWindow(focused);
+			else if (e.code === 'KeyD') showDesktop();
+			else return;
+			e.preventDefault();
+		};
+		const onKeyUp = (e: KeyboardEvent) => {
+			if (e.key === 'Meta' && metaAlone) setWinMenu((v) => !v);
+			metaAlone = false;
+		};
+		document.addEventListener('keydown', onKeyDown);
+		document.addEventListener('keyup', onKeyUp);
+		return () => {
+			document.removeEventListener('keydown', onKeyDown);
+			document.removeEventListener('keyup', onKeyUp);
+		};
+	}, [
+		locked,
+		taskbarOrder,
+		activate,
+		closeWindow,
+		minimizeWindow,
+		showDesktop,
+	]);
 
 	// Taskbar menus open upward from the button, like Windows 11 jump lists.
 	const above = (el: Element) => {
