@@ -15,7 +15,7 @@ function PictureGrid({ data }: { data: PictureType[] }) {
 				{data.map((image) => (
 					<div
 						className={styles.mediaItem}
-						key={image.filename}
+						key={image.secure_url}
 						onClick={() =>
 							openMedia({ kind: 'picture', item: image })
 						}
@@ -33,8 +33,8 @@ function PictureGrid({ data }: { data: PictureType[] }) {
 								}}
 							/>
 						</div>
-						<p>
-							{image.filename.slice(0, -7)}.{image.format}
+						<p title={`${image.filename}.${image.format}`}>
+							{image.filename}.{image.format}
 						</p>
 					</div>
 				))}

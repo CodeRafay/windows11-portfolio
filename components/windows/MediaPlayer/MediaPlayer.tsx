@@ -23,7 +23,7 @@ function MediaPlayer() {
 	return (
 		<DraggableWindow
 			windowId="mediaPlayer"
-			topTitle={`${item.filename.slice(0, -7)}.${item.format}`}
+			topTitle={`${item.filename}.${item.format}`}
 			topIcon={
 				<Image
 					src={mediaIcon(media.kind)}
@@ -37,7 +37,7 @@ function MediaPlayer() {
 				{media.kind === 'picture' ? (
 					<Image
 						src={media.item.url}
-						alt={`${item.filename.slice(0, -7)}.${item.format}`}
+						alt={`${item.filename}.${item.format}`}
 						fill
 						sizes="860px"
 						style={{ objectFit: 'contain' }}

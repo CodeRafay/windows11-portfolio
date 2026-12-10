@@ -41,10 +41,11 @@ async function getVideos(): Promise<VideoType[]> {
 			thumbnail: (
 				video.secure_url.split('.').slice(0, -1).join('.') + '.webp'
 			).replace('/upload/', '/upload/q_auto:low/'),
-			filename:
-				video.public_id.replace('videos/', '').length > 25
-					? video.public_id.replace('videos/', '').slice(0, 25)
-					: video.public_id.replace('videos/', ''),
+			// Drop the folder and Cloudinary's random "_abc123" upload suffix.
+			// shortcut: a real name ending in "_" + 6 letters/digits loses that part too; upload with unique_filename=false to avoid it.
+			filename: video.public_id
+				.replace('videos/', '')
+				.replace(/_[a-z0-9]{6}$/, ''),
 			secure_url: video.secure_url,
 			format: video.format,
 		};

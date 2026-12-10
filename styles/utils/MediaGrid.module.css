@@ -25,6 +25,13 @@
 	cursor: pointer;
 }
 
+.mediaItem p {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
 .mediaItem:hover {
 	background-color: #2e2e2e;
 }

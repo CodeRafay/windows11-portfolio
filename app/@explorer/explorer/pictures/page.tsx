@@ -41,10 +41,11 @@ async function getPictures(): Promise<PictureType[]> {
 		return {
 			url: image.secure_url.replace('/upload/', '/upload/q_auto:low/'),
 			secure_url: image.secure_url,
-			filename:
-				image.public_id.replace('images/', '').length > 25
-					? image.public_id.replace('images/', '').slice(0, 25)
-					: image.public_id.replace('images/', ''),
+			// Drop the folder and Cloudinary's random "_abc123" upload suffix.
+			// shortcut: a real name ending in "_" + 6 letters/digits loses that part too; upload with unique_filename=false to avoid it.
+			filename: image.public_id
+				.replace('images/', '')
+				.replace(/_[a-z0-9]{6}$/, ''),
 			format: image.format,
 		};
 	});

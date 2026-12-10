@@ -15,7 +15,7 @@ function VideoGrid({ data }: { data: VideoType[] }) {
 				{data.map((video) => (
 					<div
 						className={styles.mediaItem}
-						key={video.filename}
+						key={video.secure_url}
 						onClick={() =>
 							openMedia({ kind: 'video', item: video })
 						}
@@ -33,8 +33,8 @@ function VideoGrid({ data }: { data: VideoType[] }) {
 								}}
 							/>
 						</div>
-						<p>
-							{video.filename.slice(0, -7)}.{video.format}
+						<p title={`${video.filename}.${video.format}`}>
+							{video.filename}.{video.format}
 						</p>
 					</div>
 				))}
