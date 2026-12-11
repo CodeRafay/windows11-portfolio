@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { AiOutlinePoweroff } from 'react-icons/ai';
 import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
+import { LuLock, LuLogOut, LuPower, LuRotateCw } from 'react-icons/lu';
 import { VscFolderOpened, VscLinkExternal, VscSearch } from 'react-icons/vsc';
 import { useOpenRoute, useRunAction } from '../../../hooks/useWindowManager';
 import {
@@ -23,6 +24,7 @@ import {
 	type StartItem,
 } from '../../../lib/startMenu';
 import { lock, useVisitor } from '../../../store/visitor';
+import { useContextMenu } from '../ContextMenu/ContextMenu';
 import styles from './WindowsMenu.module.css';
 
 type Props = {
@@ -49,6 +51,13 @@ const slideVerticalAnimation = {
 			display: 'none',
 		},
 	},
+};
+
+// Browsers only let a page close a tab a script opened, so a tab the visitor
+// opened themselves leaves the site instead.
+const shutDown = () => {
+	window.close();
+	location.replace('about:blank');
 };
 
 const openExternal = (href: string) =>
@@ -88,6 +97,7 @@ function WindowsMenu({ winMenu, handleWinMenu }: Props) {
 	const visitor = useVisitor();
 	const user = visitor && visitor !== 'guest' ? visitor : null;
 	const runAction = useRunAction();
+	const powerMenu = useContextMenu();
 	const openRoute = useOpenRoute();
 
 	const [query, setQuery] = useState('');
@@ -161,7 +171,9 @@ function WindowsMenu({ winMenu, handleWinMenu }: Props) {
 			else if (view !== 'home') setView('home');
 			else {
 				// Hand keyboard focus back to the Start button that opened the menu.
-				document.querySelector<HTMLElement>('button.windowsIcon')?.focus();
+				document
+					.querySelector<HTMLElement>('button.windowsIcon')
+					?.focus();
 				return handleWinMenu();
 			}
 			input.current?.focus();
@@ -456,11 +468,40 @@ function WindowsMenu({ winMenu, handleWinMenu }: Props) {
 					<button
 						type="button"
 						className={styles.power}
-						title="Sign out"
-						aria-label="Sign out"
-						onClick={() => {
-							handleWinMenu();
-							lock();
+						title="Power"
+						aria-label="Power"
+						aria-haspopup="menu"
+						onClick={(e) => {
+							const r = e.currentTarget.getBoundingClientRect();
+							powerMenu.open({
+								x: r.left + r.width / 2,
+								y: r.top,
+								placement: 'above',
+								owner: e.currentTarget,
+								items: [
+									{
+										label: 'Lock',
+										icon: <LuLock />,
+										onSelect: lock,
+									},
+									{
+										label: 'Sign out',
+										icon: <LuLogOut />,
+										onSelect: lock,
+									},
+									'separator',
+									{
+										label: 'Shut down',
+										icon: <LuPower />,
+										onSelect: shutDown,
+									},
+									{
+										label: 'Restart',
+										icon: <LuRotateCw />,
+										onSelect: () => location.reload(),
+									},
+								],
+							});
 						}}
 					>
 						<AiOutlinePoweroff />
@@ -468,6 +509,8 @@ function WindowsMenu({ winMenu, handleWinMenu }: Props) {
 				</div>
 				<div className={styles.winMenuBg} />
 			</div>
+			{/* Portalled to body; outside Start so its clicks don't bubble here. */}
+			{powerMenu.element}
 		</motion.div>
 	);
 }
